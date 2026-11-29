@@ -1,9 +1,9 @@
 {
   "demo": false,
-  "generated_at": "27.11.2026 16:26",
-  "duration_sec": 453.4,
-  "total_checked": 1060,
-  "total_products": 699,
+  "generated_at": "29.11.2026 16:18",
+  "duration_sec": 440.2,
+  "total_checked": 1061,
+  "total_products": 700,
   "total_errors": 0,
   "issue_types": [
     {
@@ -28,7 +28,7 @@
       "key": "title_long",
       "label": "Title задовгий",
       "color": "warning",
-      "count": 884
+      "count": 885
     },
     {
       "key": "title_short",
@@ -47,6 +47,12 @@
       "label": "Опис закороткий",
       "color": "info",
       "count": 41
+    },
+    {
+      "key": "no_description",
+      "label": "Без опису",
+      "color": "danger",
+      "count": 1
     }
   ],
   "products": [
@@ -341,6 +347,10 @@
     {
       "name": "Диван Dimaro/Дімаро",
       "url": "https://matroluxe.ua/ua/divan-dimaro"
+    },
+    {
+      "name": "Диван Dimaro/Дімаро з механізмом",
+      "url": "https://matroluxe.ua/ua/divan-dimaro-mehanizm"
     },
     {
       "name": "Диван Diosa/Діоса",
@@ -2849,6 +2859,13 @@
   ],
   "items": [
     {
+      "name": "Диван Dimaro/Дімаро з механізмом",
+      "url": "https://matroluxe.ua/ua/divan-dimaro-mehanizm",
+      "category": "HoReCa",
+      "issue": "no_description",
+      "detail": ""
+    },
+    {
       "name": "20 колекцій",
       "url": "https://matroluxe.ua/ua/20-kollekciy",
       "category": "—",
@@ -3925,6 +3942,13 @@
       "category": "HoReCa",
       "issue": "title_long",
       "detail": "91 символів — обріжеться у видачі"
+    },
+    {
+      "name": "Диван Dimaro/Дімаро з механізмом",
+      "url": "https://matroluxe.ua/ua/divan-dimaro-mehanizm",
+      "category": "HoReCa",
+      "issue": "title_long",
+      "detail": "104 символів — обріжеться у видачі"
     },
     {
       "name": "Диван Diosa/Діоса",
