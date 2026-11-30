@@ -766,35 +766,27 @@ def _shop_public_data():
 
 
 # ── презентація стратегічної сесії ───────────────────────────────────────
-# Окрема сторінка під власним ключем: власники відкривають посилання без
-# логіна, як і таблицю магазинів. Якщо DECK_KEY не заданий, працює той самий
-# ключ, що й у /shop — щоб посилання запрацювало без зайвого налаштування.
-DECK_KEY = (os.environ.get("DECK_KEY") or SHOP_KEY or "").strip()
+# Відкрита сторінка без ключа й без логіна: посилання дають власникам і
+# партнерам, і воно має просто працювати. Жодних цифр дашборда тут немає —
+# тільки те, що свідомо винесено на слайди.
 DECK_FILES = {"presentation.html", "favicon.ico"}
 
 
-def _deck_key_ok(key):
-    return (DECK_KEY and len(DECK_KEY) >= SHOP_KEY_MIN
-            and hmac.compare_digest(str(key), DECK_KEY))
+@app.route("/deck")
+def deck_redirect():
+    # Без кінцевого слеша відносні шляхи сторінки розв'язувались би від "/".
+    return redirect("/deck/", code=302)
 
 
-@app.route("/deck/<key>")
-def deck_redirect(key):
-    return redirect(f"/deck/{key}/", code=302)
-
-
-@app.route("/deck/<key>/", defaults={"filename": "presentation.html"})
-@app.route("/deck/<key>/<path:filename>")
-def deck_public(key, filename):
-    if not _deck_key_ok(key):
-        return "not found", 404
+@app.route("/deck/", defaults={"filename": "presentation.html"})
+@app.route("/deck/<path:filename>")
+def deck_public(filename):
     if filename not in DECK_FILES:
         return "not found", 404
     resp = send_from_directory(BASE_DIR, filename)
-    # Презентація не має спливати в пошуку, якщо посилання кудись вставлять.
+    # Відкрита, але не для пошуку: посилання роздають адресно.
     resp.headers["X-Robots-Tag"] = "noindex, nofollow"
-    # Колоду правимо часто, тому кеш вимкнений: інакше після пушу у власника
-    # відкриється вчорашня версія, і він про це не дізнається.
+    # Колоду правимо часто — інакше після пушу відкриється вчорашня версія.
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
