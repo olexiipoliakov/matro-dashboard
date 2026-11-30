@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Інтернет-підрозділ 2027</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Макет: повноекранна колода, один слайд на екран, керування клавішами або кнопками.
+   Темна палітра під проєкцію, бірюзовий акцент = наше, цегляний = втрати. */
+:root {
+  --ink: #080D18;
+  --panel: rgba(255, 255, 255, 0.035);
+  --panel-2: #101827;
+  --line: rgba(255, 255, 255, 0.085);
+  --r: 14px;
+  --fg: #E9EFF6;
+  --muted: #8EA3BE;
+  --dim: #64789A;
+  --teal: #3BB3C9;
+  --teal-deep: #0E7D94;
+  --rust: #E07A3C;
+  --rust-deep: #A8470F;
+  color-scheme: dark;
+
+  --display: 'Rubik', 'Trebuchet MS', sans-serif;
+  --text: 'Inter', Arial, sans-serif;
+
+  --s-hero: clamp(34px, 6.4vw, 96px);
+  --s-h2: clamp(25px, 3.5vw, 56px);
+  --s-num: clamp(26px, 3.4vw, 54px);
+  --s-body: clamp(15px, 1.45vw, 23px);
+  --s-sm: clamp(13px, 1.15vw, 18px);
+  --s-xs: clamp(11px, 0.92vw, 14px);
+  --gut: max(18px, env(safe-area-inset-left, 0px));
+  --gut-r: max(18px, env(safe-area-inset-right, 0px));
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--ink);
+  background-image:
+    radial-gradient(1100px 650px at 12% -8%, rgba(59, 179, 201, 0.10), transparent 62%),
+    radial-gradient(900px 600px at 96% 108%, rgba(224, 122, 60, 0.08), transparent 62%);
+  background-attachment: fixed;
+  color: var(--fg);
+  font-family: var(--text);
+  font-size: var(--s-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { font-family: var(--display); margin: 0; line-height: 1.08; text-wrap: balance; }
+p, ul, table { margin: 0; }
+
+/* ───────── Каркас колоди ───────── */
+
+#deck { position: relative; min-height: 100%; }
+
+.slide {
+  display: none;
+  min-height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  padding-left: var(--gut);
+  padding-right: var(--gut-r);
+  padding-block: clamp(56px, 7vh, 96px) clamp(72px, 10vh, 120px);
+  overflow-x: hidden;
+}
+.slide.live { display: flex; align-items: center; }
+
+.inner {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2.2vh, 30px);
+  min-width: 0;
+}
+
+.eyebrow {
+  font-size: var(--s-xs);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--teal);
+  text-transform: uppercase;
+}
+h1 { font-size: var(--s-hero); font-weight: 700; }
+h2 { font-size: var(--s-h2); font-weight: 700; }
+h3 { font-size: var(--s-sm); font-weight: 600; color: var(--fg); }
+.lead { font-size: var(--s-body); color: var(--muted); }
+.src { font-size: var(--s-xs); color: var(--dim); }
+
+.kicker {
+  font-size: clamp(16px, 1.75vw, 28px);
+  font-weight: 500;
+  color: var(--fg);
+  border-left: 4px solid var(--teal);
+  padding-left: clamp(14px, 1.4vw, 24px);
+}
+
+/* ───────── Рух ───────── */
+
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+.live .anim { animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 85ms); }
+.live .bar-x { animation: grow-x 0.75s cubic-bezier(0.2, 0.85, 0.25, 1) both; animation-delay: calc(140ms + var(--i, 0) * 70ms); transform-origin: left center; }
+.live .bar-y { animation: grow-y 0.7s cubic-bezier(0.2, 0.85, 0.25, 1) both; animation-delay: calc(140ms + var(--i, 0) * 60ms); }
+
+@media (prefers-reduced-motion: reduce) {
+  .live .anim, .live .bar-x, .live .bar-y { animation: none; }
+  .arrows i { animation: none; opacity: 1; }
+}
+
+/* ───────── Картки й плитки ───────── */
+
+.grid { display: grid; gap: clamp(12px, 1.4vw, 22px); }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.tile {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: clamp(16px, 1.7vw, 26px);
+  min-width: 0;
+}
+.tile.alert { border-color: rgba(224, 122, 60, 0.38); }
+.tile .lbl { font-size: var(--s-xs); letter-spacing: 0.12em; color: var(--dim); text-transform: uppercase; }
+.tile .prev { font-size: var(--s-sm); color: var(--dim); margin-top: 6px; }
+.tile .val {
+  font-family: var(--display);
+  font-size: var(--s-num);
+  font-weight: 700;
+  color: var(--fg);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.tile.alert .val { color: var(--rust); }
+.tile .sub { font-size: var(--s-sm); color: var(--muted); margin-top: 4px; }
+.g4 .tile .val { font-size: clamp(20px, 2.35vw, 38px); white-space: nowrap; }
+
+.note {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--teal);
+  border-radius: var(--r);
+  padding: clamp(16px, 1.5vw, 24px);
+  min-width: 0;
+}
+.note.warn { border-left-color: var(--rust); }
+.note h3 { margin-bottom: 8px; font-size: clamp(14px, 1.3vw, 20px); }
+.note p { font-size: var(--s-sm); color: var(--muted); }
+
+/* ───────── Таблиці ───────── */
+
+.tw {
+  overflow-x: auto;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: clamp(4px, 0.6vw, 10px) clamp(8px, 1vw, 18px);
+}
+table { border-collapse: collapse; width: 100%; font-size: var(--s-sm); font-variant-numeric: tabular-nums; }
+th, td { padding: clamp(7px, 0.75vw, 13px) clamp(8px, 0.85vw, 16px); text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+th { font-weight: 600; color: var(--dim); font-size: var(--s-xs); letter-spacing: 0.06em; text-transform: uppercase; }
+td { color: var(--muted); }
+td:first-child { color: var(--fg); }
+.n { text-align: right; }
+.up { color: var(--teal); }
+.dn { color: var(--rust); }
+tr.mark td { background: rgba(59, 179, 201, 0.1); color: var(--fg); }
+tr.sum td { border-bottom: none; border-top: 2px solid var(--line); color: var(--fg); font-weight: 600; }
+
+/* ───────── Сходинки сценаріїв ───────── */
+
+.rung { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.6fr) auto auto; gap: clamp(10px, 1.2vw, 20px); align-items: center; }
+
+/* Стрілки справа від суми: чим більший оборот, тим більше стрілок.
+   Трикутник малюється рамками, а не символом: гліф ▲ є не в кожному шрифті
+   і на чужому комп’ютері підмінюється системним і з’їжджає по базовій лінії. */
+.arrows { display: flex; gap: 3px; align-items: center; width: clamp(44px, 5.4vw, 92px); }
+.arrows i {
+  width: 0;
+  height: 0;
+  border-left: clamp(4px, 0.42vw, 7px) solid transparent;
+  border-right: clamp(4px, 0.42vw, 7px) solid transparent;
+  border-bottom: clamp(7px, 0.72vw, 11px) solid #4FD08A;
+  animation: arrow-up 1.7s ease-in-out infinite;
+  animation-delay: calc(var(--k, 0) * 170ms);
+}
+@keyframes arrow-up {
+  0%, 100% { opacity: 0.28; transform: translateY(2px); }
+  50%      { opacity: 1;    transform: translateY(-3px); }
+}
+.rung .name { font-size: var(--s-sm); color: var(--muted); }
+.rung .track { height: clamp(22px, 2.6vh, 40px); background: rgba(255, 255, 255, 0.05); border-radius: 8px; }
+.rung .fill { height: 100%; width: var(--w); background: #2C4668; border-radius: 8px; }
+.rung .val { font-family: var(--display); font-size: clamp(15px, 1.55vw, 25px); font-weight: 500; color: var(--fg); text-align: right; font-variant-numeric: tabular-nums; }
+.rung.key .name { color: var(--fg); font-weight: 600; }
+.rung.key .fill { background: var(--teal-deep); }
+.rung.key .val { color: var(--teal); font-weight: 700; }
+
+/* ───────── Стовпчики помісячно ───────── */
+
+.cols { display: flex; gap: clamp(4px, 0.7vw, 14px); height: clamp(190px, 30vh, 320px); }
+.col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.col .zone-up { flex: 0 0 72%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; }
+.col .zone-dn { flex: 0 0 28%; border-top: 1px solid var(--line); }
+.col .b { border-radius: 6px 6px 0 0; }
+.col .zone-up .b { height: var(--h); background: var(--teal-deep); transform-origin: bottom; }
+.col.peak .zone-up .b { background: var(--teal); }
+.col .zone-dn .b { height: var(--h); background: var(--rust-deep); border-radius: 0 0 6px 6px; transform-origin: top; }
+.col .v { font-family: var(--display); font-size: var(--s-xs); font-weight: 500; text-align: center; padding-bottom: 5px; font-variant-numeric: tabular-nums; }
+.col .v.pos { color: var(--teal); }
+.col .v.neg { color: var(--rust); padding: 5px 0 0; }
+.months { display: flex; gap: clamp(4px, 0.7vw, 14px); }
+.months span { flex: 1; text-align: center; font-size: var(--s-xs); color: var(--dim); min-width: 0; }
+
+/* ───────── Довгий ряд стовпчиків (20 місяців) ───────── */
+
+.sbars { display: flex; gap: clamp(3px, 0.45vw, 8px); height: clamp(125px, 19vh, 210px); align-items: flex-end; }
+.sb {
+  flex: 1;
+  min-width: 0;
+  height: var(--h);
+  background: #2C5E70;
+  border-radius: 4px 4px 0 0;
+  transform-origin: bottom;
+}
+.sb.hi { background: var(--teal); }
+/* Двошаровий стовпчик: світле тло — замовлено, яскрава частина — відвантажено. */
+.sb.dual { position: relative; background: #2B5168; }
+.compact .sbars { height: clamp(105px, 15vh, 170px); }
+.sb.dual b { position: absolute; left: 0; bottom: 0; width: 100%; background: var(--teal); border-radius: 4px 4px 0 0; }
+.legend-row { display: flex; gap: clamp(14px, 1.6vw, 26px); font-size: var(--s-xs); color: var(--muted); }
+.legend-row span { display: flex; align-items: center; gap: 7px; }
+.legend-row i { width: 11px; height: 11px; border-radius: 2px; display: block; }
+.smon { display: flex; gap: clamp(3px, 0.45vw, 8px); margin-top: 8px; }
+.smon span { flex: 1; min-width: 0; text-align: center; font-size: clamp(9px, 0.72vw, 12px); color: var(--dim); }
+.syrs { display: flex; gap: clamp(3px, 0.45vw, 8px); margin-top: 6px; }
+.syrs span { text-align: center; font-size: var(--s-xs); color: var(--muted); letter-spacing: 0.1em; border-top: 1px solid var(--line); padding-top: 6px; }
+
+/* ───────── Смуга часток ───────── */
+
+.stack { display: flex; height: clamp(26px, 3vh, 46px); border-radius: 10px; overflow: hidden; }
+.stack div { transform-origin: left center; }
+.shop { border-top: 2px solid var(--line); padding-top: 10px; min-width: 0; }
+.shop .nm { font-size: var(--s-sm); font-weight: 600; color: var(--fg); }
+.shop .pc { font-family: var(--display); font-size: clamp(19px, 2.1vw, 34px); font-weight: 700; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.shop .ds { font-size: var(--s-xs); color: var(--dim); }
+
+/* ───────── Причини відмов ───────── */
+
+.rz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto; gap: clamp(8px, 1vw, 18px); align-items: center; }
+.rz .nm { font-size: var(--s-sm); color: var(--muted); }
+.rz .track { height: clamp(12px, 1.5vh, 22px); background: rgba(255, 255, 255, 0.05); border-radius: 6px; }
+.rz .fill { height: 100%; width: var(--w); background: #2C4668; border-radius: 6px; }
+.rz .val { font-family: var(--display); font-size: var(--s-sm); color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rz.ours .nm { color: var(--fg); font-weight: 600; }
+.rz.ours .fill { background: var(--rust-deep); }
+.rz.ours .val { color: var(--rust); }
+
+.stat { border-top: 2px solid var(--teal-deep); padding-top: 12px; min-width: 0; }
+.stat .big { font-family: var(--display); font-size: clamp(24px, 3vw, 48px); font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
+.stat .cap { font-size: var(--s-sm); color: var(--muted); margin-top: 4px; }
+
+/* ───────── Прохання ───────── */
+
+.askrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(14px, 1.6vw, 28px); align-items: start; }
+.askrow .no { font-family: var(--display); font-size: clamp(24px, 3vw, 46px); font-weight: 700; color: var(--teal); line-height: 1; }
+.askrow h3 { font-size: clamp(16px, 1.75vw, 28px); margin-bottom: 6px; }
+.askrow p { font-size: var(--s-sm); color: var(--muted); }
+
+.link {
+  display: block;
+  font-family: var(--display);
+  font-size: clamp(12px, 1.3vw, 21px);
+  color: var(--teal);
+  background: var(--panel);
+  border: 1px solid rgba(59, 179, 201, 0.35);
+  padding: clamp(14px, 1.4vw, 22px) clamp(16px, 1.6vw, 26px);
+  border-radius: var(--r);
+  word-break: break-all;
+  text-decoration: none;
+}
+.link:hover { border-color: var(--teal); background: rgba(59, 179, 201, 0.10); }
+ul.plain { list-style: none; padding: 0; display: grid; gap: 10px; }
+ul.plain li { font-size: var(--s-sm); color: var(--muted); padding-left: 18px; position: relative; }
+ul.plain li::before { content: "—"; position: absolute; left: 0; color: var(--teal-deep); }
+
+/* ───────── Панель керування ───────── */
+
+#bar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px var(--gut-r) calc(12px + env(safe-area-inset-bottom, 0px)) var(--gut);
+  background: rgba(8, 13, 24, 0.93);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line);
+}
+#prog { position: fixed; left: 0; top: env(safe-area-inset-top, 0px); height: 3px; background: linear-gradient(90deg, var(--teal-deep), var(--teal)); border-radius: 0 3px 3px 0; z-index: 21; width: 0; transition: width 0.35s ease; }
+.btn {
+  font-family: var(--text);
+  font-size: clamp(13px, 1vw, 16px);
+  font-weight: 500;
+  color: var(--fg);
+  background: #141E31;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 10px;
+  padding: 11px 18px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+.btn:hover { background: #1C2A43; border-color: rgba(59, 179, 201, 0.55); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--teal-deep); border-color: var(--teal); color: #FFFFFF; font-weight: 600; }
+.btn.primary:hover { background: var(--teal); }
+.btn.accent { background: var(--rust-deep); border-color: var(--rust); color: #FFFFFF; font-weight: 600; }
+.btn.accent:hover { background: var(--rust); }
+.btn[disabled] { opacity: 0.6; cursor: default; }
+.btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+#count { font-family: var(--display); font-size: clamp(13px, 1vw, 16px); font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: auto; }
+#notes {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 19;
+  max-height: 46vh;
+  overflow-y: auto;
+  background: var(--panel-2);
+  border-top: 1px solid var(--line);
+  border-radius: var(--r) var(--r) 0 0;
+  padding: 24px var(--gut-r) calc(84px + env(safe-area-inset-bottom, 0px)) var(--gut);
+  font-size: var(--s-sm);
+  color: var(--muted);
+}
+
+@media (max-width: 860px) {
+  .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3, .g2 { grid-template-columns: minmax(0, 1fr); }
+  .rung { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .rz { grid-template-columns: minmax(0, 1fr) auto; }
+  .rung .track, .rz .track { grid-column: 1 / -1; order: 3; }
+  .slide.live { align-items: flex-start; }
+}
+
+/* ───────── Прелоадер ───────── */
+
+#pre {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ink);
+  background-image: radial-gradient(720px 520px at 50% 46%, rgba(59, 179, 201, 0.14), transparent 68%);
+  transition: opacity 0.5s ease;
+}
+#pre.gone { opacity: 0; pointer-events: none; }
+.pre-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(24px, 3.4vh, 42px);
+  padding-left: var(--gut);
+  padding-right: var(--gut-r);
+  animation: pre-lift 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes pre-lift { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+#pre svg { width: clamp(190px, 32vw, 400px); height: auto; display: block; }
+/* Кожна літера проявляється окремо: логотип збирається, а не блимає цілком.
+   Зсув тут не можна — CSS-transform на <path> рахується в координатах
+   viewBox (140 одиниць), і translateY(8px) поїхав би на пів-логотипа. */
+#pre svg path { opacity: 0; animation: pre-letter 0.5s ease-out both; animation-delay: calc(var(--k, 0) * 22ms); }
+@keyframes pre-letter { to { opacity: 1; } }
+.pre-bar {
+  width: clamp(150px, 22vw, 280px);
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.pre-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--teal-deep), var(--teal));
+  transform-origin: left center;
+  animation: pre-fill 1.6s cubic-bezier(0.35, 0, 0.2, 1) both;
+}
+@keyframes pre-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.pre-cap { font-size: var(--s-xs); letter-spacing: 0.22em; color: var(--dim); text-transform: uppercase; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pre-in, #pre svg path, .pre-bar span { animation: none; opacity: 1; }
+  .pre-bar span { transform: none; }
+}
+</style>
+
+<div id="pre">
+  <div class="pre-in">
+<svg viewBox="0 0 140 84" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Matroluxe">
+<defs>
+<linearGradient id="mlg" x1="-0.6" y1="0" x2="0" y2="0">
+<stop offset="0%" stop-color="#E9EFF6"/>
+<stop offset="42%" stop-color="#E9EFF6"/>
+<stop offset="50%" stop-color="#3BB3C9"/>
+<stop offset="58%" stop-color="#E9EFF6"/>
+<stop offset="100%" stop-color="#E9EFF6"/>
+<animate attributeName="x1" values="-0.6;1" dur="2.4s" repeatCount="indefinite"/>
+<animate attributeName="x2" values="0;1.6" dur="2.4s" repeatCount="indefinite"/>
+</linearGradient>
+</defs>
+<path d="M105.62 20.0792C104.984 20.731 103.984 21.3654 102.99 21.1312C102.49 21.0134 102.102 20.6186 101.829 20.1889C100.587 18.2348 99.8326 15.9903 99.008 13.8474C96.6364 7.67725 93.685 0 86.2604 0C78.8385 0 75.8857 7.67859 73.5141 13.8474L73.1364 14.8472C72.7573 15.8578 72.4088 16.7438 72.0896 17.508C71.3807 19.2079 68.9706 19.2373 68.2297 17.5509C67.812 16.5992 67.3146 15.388 66.7227 13.8501C64.3512 7.67993 61.3997 0.0013377 53.9751 0.0013377C46.5519 0.0013377 43.6004 7.67993 41.2289 13.8501L40.9309 14.6291C40.6157 15.4549 40.1701 16.622 39.65 17.9484L34.3776 31.8132H44.9372L50.1072 19.1115C50.2708 18.7407 50.4291 18.3593 50.5821 17.9618C51.158 16.4654 51.6435 15.2796 52.0531 14.34C52.7834 12.6683 55.1682 12.6683 55.8984 14.34C56.3094 15.2809 56.7962 16.4681 57.3722 17.9671C59.7437 24.136 62.6952 31.8132 70.1184 31.8132C77.5417 31.8132 80.4931 24.1346 82.8673 17.9604C83.4419 16.4641 83.9288 15.2782 84.3384 14.34C85.0686 12.6683 87.4535 12.6683 88.1824 14.34C88.5934 15.2809 89.0802 16.4681 89.6561 17.9671C92.0263 24.1306 94.9752 31.7998 102.385 31.8132C103.981 31.8132 105.181 30.792 105.311 30.6769C105.388 30.6086 105.619 30.4065 105.619 30.4065L105.62 20.0792Z" fill="url(#mlg)"/>
+<path d="M43.5551 61.004C43.1668 61.4029 42.5549 61.7897 41.9471 61.6478C41.6411 61.5755 41.4044 61.3346 41.2368 61.0709C40.4773 59.877 40.0158 58.5038 39.513 57.1935C38.0632 53.4218 36.2583 48.7279 31.72 48.7279C27.1817 48.7279 25.3768 53.4231 23.927 57.1948L23.6956 57.8051C23.4641 58.4222 23.25 58.9656 23.0558 59.4313C22.6222 60.47 21.1484 60.4887 20.6962 59.4568C20.4408 58.8746 20.1362 58.1344 19.7745 57.1935C18.3247 53.4204 16.5197 48.7266 11.9815 48.7266C7.44319 48.7266 5.63825 53.4218 4.18846 57.1935L4.00623 57.67C3.81337 58.1746 3.5407 58.8879 3.22281 59.699L0 68.1767H6.45626L9.61788 60.4111C9.71764 60.1849 9.81474 59.9507 9.90784 59.7084C10.259 58.7929 10.5569 58.0688 10.807 57.4946C11.2539 56.4721 12.7117 56.4721 13.1573 57.4946C13.4086 58.0702 13.7053 58.7956 14.0577 59.7124C15.5075 63.4841 17.3125 68.178 21.8507 68.178C26.389 68.178 28.1939 63.4828 29.6451 59.7084C29.9962 58.7943 30.2941 58.0688 30.5442 57.4946C30.9911 56.4721 32.4489 56.4721 32.8945 57.4946C33.1459 58.0702 33.4438 58.7956 33.7963 59.7124C35.2447 63.4801 37.0483 68.1686 41.5786 68.178C42.5536 68.178 43.2878 67.553 43.3676 67.4834C43.4142 67.4419 43.5551 67.3174 43.5551 67.3174C43.5551 67.3174 43.5551 61.0027 43.5551 61.004Z" fill="url(#mlg)"/>
+<path d="M48.8356 58.7046C48.8356 52.7378 52.9189 48.7266 57.1021 48.7266C59.9139 48.7266 61.8545 50.1761 62.9931 51.896H63.0263L63.6288 49.3342H68.9173V68.178H63.6288L63.0263 65.4141H62.9931C61.8545 67.1327 59.9139 68.5836 57.1021 68.5836C52.9189 68.5822 48.8356 64.5709 48.8356 58.7046ZM59.0094 62.9862C61.1855 62.9862 62.7922 61.166 62.7922 58.6711C62.7922 56.1428 61.1855 54.3226 59.0094 54.3226C56.7336 54.3226 55.1269 56.2445 55.1269 58.6711C55.1269 61.1325 56.7336 62.9862 59.0094 62.9862Z" fill="url(#mlg)"/>
+<path d="M83.1865 49.3215H88.0733V54.4638H83.1865V60.2458C83.1865 62.3632 84.6922 63.2037 86.6674 63.2037C87.1688 63.2037 87.7381 63.1368 88.3406 63.0364V68.247C87.4375 68.4491 86.5663 68.5829 85.1617 68.5829C79.8733 68.5829 77.1958 65.4563 77.1958 60.6165V54.4651H74.5848V49.3228H77.1958V44.9863H83.1865V49.3215Z" fill="url(#mlg)"/>
+<path d="M94.0095 49.333H98.9628L99.5653 52.0968H99.6318C100.87 49.8724 102.945 49.1309 104.653 49.1309C105.222 49.1309 105.657 49.1643 106.092 49.2995V55.1311C105.556 54.9959 104.987 54.929 104.452 54.929C102.276 54.929 100.234 56.0747 100.234 59.5131V68.1768H94.0095V49.333Z" fill="url(#mlg)"/>
+<path d="M122.296 68.1768C115.764 68.1768 111.375 64.3502 111.375 58.6538C111.375 52.9574 115.764 49.1309 122.296 49.1309H129.079C135.611 49.1309 140 52.9574 140 58.6538C140 64.3502 135.611 68.1768 129.079 68.1768H122.296ZM122.839 54.8553C121.341 54.8553 117.859 55.2261 117.859 58.6538C117.859 62.0829 121.341 62.4523 122.839 62.4523H128.536C130.034 62.4523 133.516 62.0815 133.516 58.6538C133.516 55.2261 130.034 54.8553 128.536 54.8553H122.839Z" fill="url(#mlg)"/>
+<path d="M19.2624 79.7372C19.2358 78.9984 19.2079 78.103 19.2079 77.2089H19.1892C18.9897 77.9932 18.7357 78.8699 18.5002 79.5913L17.7567 81.9911H16.678L16.0249 79.6181C15.8254 78.8873 15.6259 78.012 15.4716 77.2089H15.453C15.4264 78.0401 15.3892 78.989 15.3532 79.7559L15.2349 82.0928H13.9553L14.345 75.9414H16.1859L16.7844 77.9946C16.9839 78.7066 17.1648 79.4735 17.3018 80.1936H17.3377C17.5013 79.4816 17.7102 78.6691 17.9177 77.9852L18.5614 75.9414H20.3757L20.7029 82.0928H19.3608L19.2624 79.7372Z" fill="url(#mlg)"/>
+<path d="M25.4393 81.0161C25.4393 81.4364 25.458 81.8473 25.5125 82.0936H24.2702L24.1891 81.6465H24.1625C23.8725 82.0026 23.4189 82.194 22.8922 82.194C21.9944 82.194 21.4597 81.5368 21.4597 80.8247C21.4597 79.6657 22.4932 79.1182 24.0627 79.1182V79.0634C24.0627 78.8171 23.9363 78.4798 23.2553 78.4798C22.8018 78.4798 22.3216 78.6351 22.0303 78.8171L21.7763 77.923C22.0849 77.749 22.6927 77.5215 23.5001 77.5215C24.9791 77.5215 25.4407 78.3982 25.4407 79.4569V81.0161H25.4393ZM24.1066 79.9855C23.3804 79.9855 22.8191 80.1582 22.8191 80.6882C22.8191 81.0442 23.0545 81.2182 23.3631 81.2182C23.6983 81.2182 23.9895 80.9907 24.08 80.707C24.0986 80.6347 24.1066 80.5517 24.1066 80.47V79.9855Z" fill="url(#mlg)"/>
+<path d="M28.0064 76.4238V77.6284H28.9947V78.651H28.0064V80.2665C28.0064 80.8045 28.1421 81.0521 28.5504 81.0521C28.7406 81.0521 28.8311 81.0428 28.9588 81.016L28.9681 82.0653C28.7952 82.1296 28.46 82.1844 28.0796 82.1844C27.6353 82.1844 27.2629 82.0292 27.0368 81.8017C26.7827 81.5366 26.6564 81.1083 26.6564 80.4779V78.651H26.0671V77.6284H26.6564V76.7972L28.0064 76.4238Z" fill="url(#mlg)"/>
+<path d="M29.7941 79.0989C29.7941 78.4417 29.7848 78.0134 29.7582 77.6293H30.938L30.9925 78.4511H31.0284C31.2559 77.7939 31.7906 77.5195 32.2255 77.5195C32.3519 77.5195 32.4157 77.5289 32.5155 77.5476V78.8526C32.4064 78.8339 32.2973 78.8165 32.143 78.8165C31.6349 78.8165 31.2904 79.0909 31.2 79.5192C31.1814 79.6102 31.1734 79.7199 31.1734 79.8297V82.093H29.7941V79.0989Z" fill="url(#mlg)"/>
+<path d="M37.5485 79.8115C37.5485 81.4458 36.3966 82.194 35.2088 82.194C33.912 82.194 32.9144 81.336 32.9144 79.8945C32.9144 78.4437 33.8575 77.5215 35.2913 77.5215C36.6413 77.5201 37.5485 78.4611 37.5485 79.8115ZM34.3376 79.857C34.3376 80.624 34.6555 81.1982 35.2447 81.1982C35.7888 81.1982 36.1239 80.6601 36.1239 79.8477C36.1239 79.1905 35.8699 78.5146 35.2447 78.5146C34.5917 78.5159 34.3376 79.1999 34.3376 79.857Z" fill="url(#mlg)"/>
+<path d="M38.4023 75.6113H39.7816V82.092H38.4023V75.6113Z" fill="url(#mlg)"/>
+<path d="M45.0781 80.6597C45.0781 81.2433 45.0967 81.7184 45.114 82.0932H43.917L43.8531 81.4628H43.8265C43.6536 81.7372 43.2373 82.1936 42.4392 82.1936C41.5321 82.1936 40.879 81.6274 40.879 80.2502V77.6309H42.257V80.0307C42.257 80.6785 42.4658 81.0706 42.9553 81.0706C43.3357 81.0706 43.5632 80.8056 43.6443 80.5875C43.6802 80.5058 43.6988 80.4054 43.6988 80.2863V77.6309H45.0781V80.6597Z" fill="url(#mlg)"/>
+<path d="M47.2368 77.6289L47.6717 78.3771C47.7981 78.606 47.9165 78.8241 48.0348 79.0436H48.0535C48.1718 78.7974 48.2809 78.5779 48.398 78.3597L48.7877 77.6289H50.284L48.8236 79.7557L50.3026 82.0926H48.7425L48.2982 81.2895C48.1718 81.07 48.0628 80.8425 47.9537 80.6136H47.9271C47.818 80.8505 47.701 81.07 47.5919 81.2895L47.1743 82.0926H45.6593L47.165 79.8199L45.6952 77.6289H47.2368Z" fill="url(#mlg)"/>
+<path d="M51.7538 80.3033C51.7897 80.8788 52.3617 81.1518 53.0054 81.1518C53.4776 81.1518 53.858 81.0876 54.2304 80.9604L54.4113 81.9C53.9578 82.0914 53.4045 82.1824 52.8059 82.1824C51.3003 82.1824 50.4384 81.3057 50.4384 79.9098C50.4384 78.7774 51.1367 77.5273 52.6782 77.5273C54.1107 77.5273 54.6561 78.6503 54.6561 79.7545C54.6561 79.9914 54.6295 80.2015 54.6108 80.3019H51.7538V80.3033ZM53.3779 79.3543C53.3779 79.017 53.2329 78.4509 52.5984 78.4509C52.0185 78.4509 51.7817 78.9889 51.7458 79.3543H53.3779Z" fill="url(#mlg)"/>
+<path d="M57.4772 82.0928V78.6517H56.8879V77.6291H57.4772V77.4551C57.4772 76.9171 57.6408 76.3228 58.0305 75.9588C58.3843 75.6295 58.8565 75.5117 59.2635 75.5117C59.5627 75.5117 59.7982 75.5572 59.9897 75.6027L59.9352 76.6708C59.8168 76.6347 59.6718 76.6066 59.4909 76.6066C59.0374 76.6066 58.8472 76.9626 58.8472 77.4002V77.6291H59.7357V78.6517H58.8565V82.0928H57.4772Z" fill="url(#mlg)"/>
+<path d="M64.5879 80.6597C64.5879 81.2433 64.6065 81.7184 64.6238 82.0932H63.4267L63.3629 81.4628H63.3363C63.1634 81.7372 62.747 82.1936 61.949 82.1936C61.0419 82.1936 60.3888 81.6274 60.3888 80.2502V77.6309H61.7668V80.0307C61.7668 80.6785 61.9756 81.0706 62.4651 81.0706C62.8455 81.0706 63.0729 80.8056 63.1541 80.5875C63.19 80.5058 63.2086 80.4054 63.2086 80.2863V77.6309H64.5879V80.6597Z" fill="url(#mlg)"/>
+<path d="M65.6958 79.0989C65.6958 78.4417 65.6865 78.0134 65.6599 77.6293H66.8397L66.8942 78.4511H66.9302C67.1576 77.7939 67.6923 77.5195 68.1272 77.5195C68.2536 77.5195 68.3174 77.5289 68.4172 77.5476V78.8526C68.3081 78.8339 68.1991 78.8165 68.0448 78.8165C67.5367 78.8165 67.1922 79.0909 67.1017 79.5192C67.0831 79.6102 67.0751 79.7199 67.0751 79.8297V82.093H65.6958V79.0989Z" fill="url(#mlg)"/>
+<path d="M69.1421 79.0538C69.1421 78.497 69.1235 78.0312 69.1062 77.6297H70.3033L70.3671 78.2507H70.3951C70.576 77.9589 71.0215 77.5293 71.7651 77.5293C72.6722 77.5293 73.3518 78.141 73.3518 79.4553V82.0934H71.9725V79.6199C71.9725 79.0444 71.773 78.6522 71.2742 78.6522C70.8938 78.6522 70.6664 78.9172 70.5666 79.1729C70.5307 79.2639 70.5214 79.3924 70.5214 79.5195V82.0934H69.1434V79.0538H69.1421Z" fill="url(#mlg)"/>
+<path d="M75.8817 76.3886C75.8817 76.7714 75.601 77.0819 75.1382 77.0819C74.7032 77.0819 74.4213 76.7714 74.4213 76.3886C74.4213 75.9965 74.7112 75.6953 75.1555 75.6953C75.5997 75.6953 75.8724 75.9965 75.8817 76.3886ZM74.4572 82.093V77.6293H75.8352V82.093H74.4572Z" fill="url(#mlg)"/>
+<path d="M78.4847 76.4238V77.6284H79.4729V78.651H78.4847V80.2665C78.4847 80.8045 78.6203 81.0521 79.0287 81.0521C79.2189 81.0521 79.3093 81.0428 79.437 81.016L79.4463 82.0653C79.2734 82.1296 78.9382 82.1844 78.5578 82.1844C78.1136 82.1844 77.7412 82.0292 77.515 81.8017C77.261 81.5366 77.1346 81.1083 77.1346 80.4779V78.651H76.5454V77.6284H77.1346V76.7972L78.4847 76.4238Z" fill="url(#mlg)"/>
+<path d="M84.4528 80.6597C84.4528 81.2433 84.4714 81.7184 84.4887 82.0932H83.2916L83.2277 81.4628H83.2011C83.0282 81.7372 82.6119 82.1936 81.8139 82.1936C80.9067 82.1936 80.2537 81.6274 80.2537 80.2502V77.6309H81.633V80.0307C81.633 80.6785 81.8418 81.0706 82.3313 81.0706C82.7117 81.0706 82.9391 80.8056 83.0202 80.5875C83.0562 80.5058 83.0748 80.4054 83.0748 80.2863V77.6309H84.4541V80.6597H84.4528Z" fill="url(#mlg)"/>
+<path d="M85.5594 79.0989C85.5594 78.4417 85.55 78.0134 85.5234 77.6293H86.7032L86.7578 78.4511H86.7937C87.0211 77.7939 87.5558 77.5195 87.9908 77.5195C88.1184 77.5195 88.181 77.5289 88.2807 77.5476V78.8526C88.1716 78.8339 88.0626 78.8165 87.9083 78.8165C87.4002 78.8165 87.0557 79.0909 86.9653 79.5192C86.9466 79.6102 86.9373 79.7199 86.9373 79.8297V82.093H85.5594V79.0989Z" fill="url(#mlg)"/>
+<path d="M89.9953 80.3033C90.0312 80.8788 90.6031 81.1518 91.2469 81.1518C91.7191 81.1518 92.0995 81.0876 92.4719 80.9604L92.6528 81.9C92.1992 82.0914 91.6459 82.1824 91.0474 82.1824C89.5417 82.1824 88.6798 81.3057 88.6798 79.9098C88.6798 78.7774 89.3781 77.5273 90.9197 77.5273C92.3522 77.5273 92.8975 78.6503 92.8975 79.7545C92.8975 79.9914 92.8709 80.2015 92.8523 80.3019H89.9953V80.3033ZM91.618 79.3543C91.618 79.017 91.473 78.4509 90.8372 78.4509C90.2573 78.4509 90.0205 78.9889 89.9846 79.3543H91.618Z" fill="url(#mlg)"/>
+<path d="M95.5551 75.6113H96.933V78.1664H96.9516C97.0966 77.9656 97.2789 77.8104 97.4957 77.7006C97.7045 77.5909 97.9585 77.5266 98.2126 77.5266C99.0918 77.5266 99.7635 78.1383 99.7635 79.4888V82.0893H98.3842V79.6347C98.3842 79.0511 98.1846 78.6496 97.6672 78.6496C97.3041 78.6496 97.078 78.8865 96.9783 79.1421C96.9423 79.2238 96.933 79.3429 96.933 79.4433V82.0907H95.5551V75.6113Z" fill="url(#mlg)"/>
+<path d="M105.251 79.8115C105.251 81.4458 104.099 82.194 102.912 82.194C101.615 82.194 100.617 81.336 100.617 79.8945C100.617 78.4437 101.56 77.5215 102.994 77.5215C104.344 77.5201 105.251 78.4611 105.251 79.8115ZM102.041 79.857C102.041 80.624 102.358 81.1982 102.948 81.1982C103.492 81.1982 103.827 80.6601 103.827 79.8477C103.827 79.1905 103.573 78.5146 102.948 78.5146C102.295 78.5159 102.041 79.1999 102.041 79.857Z" fill="url(#mlg)"/>
+<path d="M106.104 75.6113H107.482V82.092H106.104V75.6113Z" fill="url(#mlg)"/>
+<path d="M112.898 75.6113V80.7589C112.898 81.2608 112.917 81.7909 112.934 82.092H111.709L111.654 81.4442H111.626C111.354 81.9368 110.81 82.1924 110.239 82.1924C109.187 82.1924 108.344 81.289 108.344 79.901C108.335 78.3953 109.27 77.5186 110.33 77.5186C110.883 77.5186 111.301 77.7194 111.5 78.0205H111.519V75.6113H112.898ZM111.519 79.5182C111.519 79.4459 111.519 79.3456 111.5 79.2626C111.419 78.8972 111.12 78.5867 110.693 78.5867C110.058 78.5867 109.74 79.1528 109.74 79.8555C109.74 80.613 110.113 81.0882 110.683 81.0882C111.082 81.0882 111.41 80.8138 111.491 80.4217C111.509 80.3213 111.517 80.2115 111.517 80.1018V79.5182H111.519Z" fill="url(#mlg)"/>
+<path d="M115.429 76.3886C115.429 76.7714 115.149 77.0819 114.686 77.0819C114.251 77.0819 113.969 76.7714 113.969 76.3886C113.969 75.9965 114.259 75.6953 114.703 75.6953C115.147 75.6953 115.42 75.9965 115.429 76.3886ZM114.005 82.093V77.6293H115.383V82.093H114.005Z" fill="url(#mlg)"/>
+<path d="M116.491 79.0538C116.491 78.497 116.472 78.0312 116.455 77.6297H117.652L117.716 78.2507H117.744C117.924 77.9589 118.37 77.5293 119.114 77.5293C120.021 77.5293 120.7 78.141 120.7 79.4553V82.0934H119.321V79.6199C119.321 79.0444 119.122 78.6522 118.623 78.6522C118.242 78.6522 118.015 78.9172 117.915 79.1729C117.879 79.2639 117.87 79.3924 117.87 79.5195V82.0934H116.491V79.0538Z" fill="url(#mlg)"/>
+<path d="M126.005 81.4442C126.005 82.3021 125.832 83.0048 125.325 83.4519C124.845 83.8721 124.183 83.9993 123.529 83.9993C122.94 83.9993 122.332 83.8802 121.933 83.662L122.206 82.6033C122.487 82.7679 122.968 82.9406 123.494 82.9406C124.147 82.9406 124.645 82.5939 124.645 81.7628V81.4804H124.627C124.363 81.8457 123.938 82.0559 123.43 82.0559C122.332 82.0559 121.552 81.1618 121.552 79.8836C121.552 78.4421 122.468 77.5293 123.565 77.5293C124.173 77.5293 124.554 77.7943 124.781 78.1677H124.8L124.845 77.6297H126.042C126.023 77.9215 126.006 78.2962 126.006 78.9628V81.4442H126.005ZM124.625 79.4446C124.625 79.363 124.616 79.2706 124.599 79.189C124.499 78.8236 124.236 78.5773 123.855 78.5773C123.347 78.5773 122.948 79.0337 122.948 79.8461C122.948 80.5127 123.275 81.0333 123.846 81.0333C124.209 81.0333 124.49 80.7964 124.58 80.4765C124.616 80.3668 124.625 80.2209 124.625 80.1018V79.4446Z" fill="url(#mlg)"/>
+</svg>
+    <div class="pre-bar"><span></span></div>
+    <p class="pre-cap">Стратегічна сесія 2027</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var pre = document.getElementById('pre');
+  if (!pre) return;
+  // Затримку кожної літери ставимо з JS: у CSS немає лічильника дітей,
+  // а виписувати сорок nth-child правил — гірше, ніж один рядок тут.
+  var paths = pre.querySelectorAll('svg path');
+  for (var i = 0; i < paths.length; i++) paths[i].style.setProperty('--k', i);
+
+  // Показуємо один раз за сеанс. Без цього будь-яке перезавантаження сторінки —
+  // наприклад, коли прилітає нова версія — кидає логотип посеред виступу.
+  try {
+    if (sessionStorage.getItem('matro-pre') === '1') {
+      if (pre.parentNode) pre.parentNode.removeChild(pre);
+      return;
+    }
+    sessionStorage.setItem('matro-pre', '1');
+  } catch (e) { /* приватне вікно — покажемо як звичайно */ }
+
+  var gone = false;
+  function hide() {
+    if (gone) return;
+    gone = true;
+    pre.classList.add('gone');
+    setTimeout(function () { if (pre.parentNode) pre.parentNode.removeChild(pre); }, 550);
+  }
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(hide, reduce ? 400 : 2000);
+  pre.addEventListener('click', hide);
+})();
+</script>
+
+<div id="prog"></div>
+<div id="deck">
+
+<section class="slide" data-notes="Відкриваю не з проблеми, а з результату. Рік почали з мінуса — січень −10%, лютий −7%, квітень −14%. Закінчуємо найкращим місяцем за всю історію. Цифри з Bitrix24, їх можна подивитись у дашборді прямо зараз.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Стратегічна сесія · листопад 2026</p>
+    <h1 class="anim" style="--i:1">Інтернет-підрозділ</h1>
+    <div class="grid g3" style="margin-top:2vh">
+      <div class="tile anim" style="--i:3"><p class="lbl">Оборот за 11 місяців</p><p class="val" data-num="69.4" data-dec="1" data-suf=" млн ₴">69,4 млн ₴</p><p class="sub">проти 65,6 млн за весь 2025 рік</p></div>
+      <div class="tile anim" style="--i:4"><p class="lbl">До того ж періоду 2025</p><p class="val" data-num="16" data-pre="+" data-suf="%">+16%</p><p class="sub">на тому самому трафіку</p></div>
+      <div class="tile anim" style="--i:5"><p class="lbl">Середній чек</p><p class="val" data-num="13052" data-suf=" ₴">13 052 ₴</p><p class="sub">+20% за рік</p></div>
+    </div>
+    <p class="src anim" style="--i:6">Листопад — один з найкращих місяців в історії підрозділу: 720 угод · 9,32 млн ₴</p>
+  </div>
+</section>
+
+<section class="slide" data-notes="Сходинки складаються одна на одну. Інерція — якщо нічого не змінювати. Ліміти виробництва повертають 2 340 лідів на рік, які зараз відмовляються через відсутність товару і строки, — це 631 угода і 9,1 млн. Цифра рахована з дашборда: 576 таких відмов за 90 днів. Допи і конверсія — моя зона. Конверсія з 30 до 40% виглядає сміливо, але в першому півріччі 2024 на тих самих лідах апрув був 44%. Четвертий проєкт порахований обережно — тільки вересень–грудень.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Ціль</p>
+    <h2 class="anim" style="--i:1">Основні точки зростання</h2>
+    <div class="grid" style="gap:clamp(10px,1.6vh,22px);margin-top:1.5vh">
+      <div class="rung"><p class="name">Інерція: поточна конверсія і чек</p><div class="track"><div class="fill bar-x" style="--w:62.2%;--i:0"></div></div><p class="val">86,9 млн</p><div class="arrows"><i style="--k:0"></i></div></div>
+      <div class="rung key"><p class="name">+ ліміти виробництва: 2 340 втрачених лідів за рік → 0</p><div class="track"><div class="fill bar-x" style="--w:68.8%;--i:1"></div></div><p class="val">96,0 млн</p><div class="arrows"><i style="--k:0"></i><i style="--k:1"></i></div></div>
+      <div class="rung"><p class="name">+ активні допи: прикріплення 18% → 40%</p><div class="track"><div class="fill bar-x" style="--w:72.4%;--i:2"></div></div><p class="val">101,1 млн</p><div class="arrows"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i></div></div>
+      <div class="rung"><p class="name">+ конверсія відділу: 30% → 40%</p><div class="track"><div class="fill bar-x" style="--w:95.7%;--i:3"></div></div><p class="val">133,6 млн</p><div class="arrows"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i></div></div>
+      <div class="rung"><p class="name">+ 4-й проєкт: основний оборот з вересня, 1,5 млн ₴/міс</p><div class="track"><div class="fill bar-x" style="--w:100%;--i:4"></div></div><p class="val">139,6 млн</p><div class="arrows"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-notes="Слайд показує рік до року. Головне: оборот +16%, чек +20%, а угод навіть на 3% менше. Зростання дав не обсяг, а те, що люди стали купувати дорожче. Смуга внизу — розподіл листопада між магазинами: підрозділ не тримається на одному сайті, а Simpler виріс з нуля до чверті обороту.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Одинадцять місяців · рік до року</p>
+    <h2 class="anim" style="--i:1">Чотири магазини в одному обороті</h2>
+    <div class="grid g4">
+      <div class="tile anim" style="--i:2"><p class="lbl">Оборот</p><p class="prev">2025 · 59,7 млн ₴</p><p class="val" data-num="69.4" data-dec="1" data-suf=" млн ₴">69,4 млн ₴</p><p class="sub">+16% за рік</p></div>
+      <div class="tile anim" style="--i:3"><p class="lbl">Середній чек</p><p class="prev">2025 · 10 869 ₴</p><p class="val" data-num="13052" data-suf=" ₴">13 052 ₴</p><p class="sub">+20% за рік</p></div>
+      <div class="tile anim" style="--i:4"><p class="lbl">Угод</p><p class="prev">2025 · 5 490</p><p class="val" data-num="5315">5 315</p><p class="sub">−3% за рік</p></div>
+      <div class="tile alert anim" style="--i:5"><p class="lbl">Оборот на день</p><p class="prev">2025 · 178,7 тис ₴</p><p class="val" data-num="207.7" data-dec="1" data-suf=" тис ₴">207,7 тис ₴</p><p class="sub">+16% за рік</p></div>
+    </div>
+    <p class="lead anim" style="--i:6">Частка магазинів в обороті · листопад 2026</p>
+    <div class="stack">
+      <div class="bar-x" style="width:26%;background:#3FA9CC;--i:0"></div>
+      <div class="bar-x" style="width:11%;background:#D97B35;--i:1"></div>
+      <div class="bar-x" style="width:32%;background:#7B68C4;--i:2"></div>
+      <div class="bar-x" style="width:31%;background:#4FA86B;--i:3"></div>
+    </div>
+    <div class="grid g4">
+      <div class="shop anim" style="--i:7"><p class="nm">Simpler</p><p class="pc">26%</p></div>
+      <div class="shop anim" style="--i:8"><p class="nm">Matroluxe COM</p><p class="pc">11%</p></div>
+      <div class="shop anim" style="--i:9"><p class="nm">Matroluxe UA</p><p class="pc">32%</p></div>
+      <div class="shop anim" style="--i:10"><p class="nm">Інше</p><p class="pc">31%</p></div>
+    </div>
+    <p class="kicker anim" style="--i:11">Оборот виріс на 16% при меншій кількості угод — приріст дав чек.</p>
+    <p class="src anim" style="--i:12">Частки — зріз за листопад, а не середнє за рік: на початку року Simpler давав близько 3%, за десять місяців — 4,62 млн ₴.</p>
+  </div>
+</section>
+
+<section class="slide" data-notes="Перший із напрямків розвитку, і він найбільший за оборотом — 43%, близько чотирьох мільйонів на місяць. Але важливо назвати його чесно: це захист, а не зростання. Нового асортименту туди не поставити — це той самий каталог, що й у роздробі, і будь-яка ексклюзивна модель там одразу вступає в конкуренцію цінами з власними магазинами. Лишаються конверсія і трафік. Саме тому оптимізація сайту й брендова реклама — не гасло: платний трафік подорожчав майже втричі за чотири роки, CPL у Меті 97 → 257 гривень, а брендовий запит не дорожчає взагалі. SEO з десятої позиції до сьомої-восьмої дає майже п’ять тисяч кліків на місяць. Підсумок для власників: цей напрямок утримує 48 мільйонів на рік, подвоїти його нічим.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Напрямок 1 · бренд</p>
+    <h2 class="anim" style="--i:1">Matroluxe UA і COM — це захист, а не зростання</h2>
+    <div class="grid g3">
+      <div class="tile anim" style="--i:2"><p class="lbl">Matroluxe UA</p><p class="val">32%</p></div>
+      <div class="tile anim" style="--i:3"><p class="lbl">Matroluxe COM</p><p class="val">11%</p></div>
+      <div class="tile alert anim" style="--i:4"><p class="lbl">Разом</p><p class="val">43%</p><p class="sub">найбільший напрямок</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide compact" data-notes="Той самий розріз, що й по Simpler, але картина протилежна, і головне тут не сума. Світла частина стовпчика — замовлено, яскрава — фактично відвантажено. За десять місяців 2026 року маркетплейси прийняли 437 замовлень, а доїхало 233. Майже половина не доходить. Подивіться на липень, серпень і вересень: апрув упав до 42, 48 і 38 відсотків — це рівно ті місяці, коли строк виготовлення матраса пішов з п’яти днів на вісімнадцять. Маркетплейс строків не прощає взагалі: там клієнт бачить дату і скасовує замовлення одним рухом. По грошах апрув за рік упав з 63,7 до 55,7 відсотка. І при цьому середній місяць не зрушив: 127 тисяч торік проти 126 цього року, хоча акаунтів стало втричі більше. По акаунтах: Rozetka 1 — 374 замовлення і 986 тисяч, Rozetka 2 — 52 і 249 тисяч при найкращому апруві 57,7 відсотка, Епіцентр — 11 і 21 тисяча.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Напрямок 3 · маркетплейси</p>
+    <h2 class="anim" style="--i:1">Майже половина замовлень не доїжджає</h2>
+    <p class="lead anim" style="--i:2">Замовлено і фактично відвантажено, по місяцях · Rozetka 1 + Rozetka 2 + Епіцентр</p>
+    <div class="sbars">
+      <div title="Серпень 2025 · замовлено 5 на 20 327 ₴ · відвантажено 3 на 15 435 ₴ · апрув 60%" class="sb dual bar-y" style="--h:3.9%;--i:0"><b style="height:75.9%"></b></div>
+      <div title="Вересень 2025 · замовлено 29 на 100 572 ₴ · відвантажено 18 на 64 546 ₴ · апрув 62%" class="sb dual bar-y" style="--h:19.4%;--i:1"><b style="height:64.2%"></b></div>
+      <div title="Жовтень 2025 · замовлено 48 на 207 304 ₴ · відвантажено 36 на 162 455 ₴ · апрув 75%" class="sb dual bar-y" style="--h:39.9%;--i:2"><b style="height:78.4%"></b></div>
+      <div title="Листопад 2025 · замовлено 85 на 355 306 ₴ · відвантажено 43 на 181 529 ₴ · апрув 51%" class="sb dual bar-y" style="--h:68.4%;--i:3"><b style="height:51.1%"></b></div>
+      <div title="Грудень 2025 · замовлено 76 на 317 799 ₴ · відвантажено 20 на 213 417 ₴ · апрув 26%" class="sb dual bar-y" style="--h:61.2%;--i:4"><b style="height:67.2%"></b></div>
+      <div title="Січень 2026 · замовлено 40 на 135 367 ₴ · відвантажено 18 на 93 318 ₴ · апрув 45%" class="sb dual bar-y" style="--h:26.1%;--i:5"><b style="height:68.9%"></b></div>
+      <div title="Лютий 2026 · замовлено 43 на 169 337 ₴ · відвантажено 30 на 117 665 ₴ · апрув 70%" class="sb dual bar-y" style="--h:32.6%;--i:6"><b style="height:69.5%"></b></div>
+      <div title="Березень 2026 · замовлено 40 на 155 148 ₴ · відвантажено 26 на 101 571 ₴ · апрув 65%" class="sb dual bar-y" style="--h:29.9%;--i:7"><b style="height:65.5%"></b></div>
+      <div title="Квітень 2026 · замовлено 38 на 173 529 ₴ · відвантажено 28 на 126 028 ₴ · апрув 74%" class="sb dual bar-y" style="--h:33.4%;--i:8"><b style="height:72.6%"></b></div>
+      <div title="Травень 2026 · замовлено 30 на 149 199 ₴ · відвантажено 21 на 107 060 ₴ · апрув 70%" class="sb dual bar-y" style="--h:28.7%;--i:9"><b style="height:71.8%"></b></div>
+      <div title="Червень 2026 · замовлено 26 на 136 728 ₴ · відвантажено 19 на 88 448 ₴ · апрув 73%" class="sb dual bar-y" style="--h:26.3%;--i:10"><b style="height:64.7%"></b></div>
+      <div title="Липень 2026 · замовлено 72 на 365 648 ₴ · відвантажено 33 на 155 038 ₴ · апрув 46%" class="sb dual bar-y" style="--h:70.4%;--i:11"><b style="height:42.4%"></b></div>
+      <div title="Серпень 2026 · замовлено 71 на 519 369 ₴ · відвантажено 29 на 248 566 ₴ · апрув 41%" class="sb dual bar-y" style="--h:100.0%;--i:12"><b style="height:47.9%"></b></div>
+      <div title="Вересень 2026 · замовлено 35 на 228 420 ₴ · відвантажено 12 на 87 529 ₴ · апрув 34%" class="sb dual bar-y" style="--h:44.0%;--i:13"><b style="height:38.3%"></b></div>
+      <div title="Жовтень 2026 · замовлено 42 на 222 424 ₴ · відвантажено 17 на 130 913 ₴ · апрув 40%" class="sb dual bar-y" style="--h:42.8%;--i:14"><b style="height:58.9%"></b></div>
+    </div>
+    <div class="smon">
+      <span>сер</span><span>вер</span><span>жов</span><span>лис</span><span>гру</span>
+      <span>січ</span><span>лют</span><span>бер</span><span>кві</span><span>тра</span><span>чер</span><span>лип</span><span>сер</span><span>вер</span><span>жов</span>
+    </div>
+    <div class="syrs"><span style="flex:5">2025</span><span style="flex:10">2026</span></div>
+    <p class="legend-row anim" style="--i:3"><span><i style="background:#2B5168"></i>замовлено</span><span><i style="background:#3BB3C9"></i>відвантажено</span></p>
+    <div class="grid g4">
+      <div class="tile alert anim" style="--i:3"><p class="lbl">Апрув за кількістю</p><p class="val">53,3%</p><p class="sub">437 замовлень прийнято → 233 відвантажено</p></div>
+      <div class="tile alert anim" style="--i:4"><p class="lbl">Апрув по грошах</p><p class="prev">2025 · 63,7%</p><p class="val cmp">55,7%</p><p class="sub">просів рівно тоді, коли поїхали строки</p></div>
+      <div class="tile anim" style="--i:5"><p class="lbl">Середній чек</p><p class="val">5 391 ₴</p><p class="sub">проти 15 553 ₴ на Simpler — тут живе тільки низ</p></div>
+      <div class="tile anim" style="--i:6"><p class="lbl">Середній місяць</p><p class="prev">2025 · 127 тис ₴</p><p class="val cmp">126 тис ₴</p><p class="sub">акаунтів стало три, місяць не зрушив</p></div>
+    </div>
+    <p class="kicker anim" style="--i:7">Серпень і вересень — апрув 48% і 38%: рівно ті місяці, коли строк пішов на 18 днів.</p>
+  </div>
+</section>
+
+<section class="slide" data-notes="Це доказ для другого напрямку розвитку. Simpler — це майданчик, не прив’язаний до бренду Matroluxe, тому туди можна ставити будь-що власного виробництва і не конкурувати ціною з роздрібом. Півтора роки він стояв на 150 тисячах на місяць — це важливо сказати чесно, бо напрямок не вистрілює сам по собі. З липня він пішов угору в шість разів. Головне не сам зріст, а чек: 15 553 ₴ проти 12 947 по всіх магазинах. Власний майданчик продає дорожче за основний бренд. А Розетка в тому ж обліку падає — це й є розділ праці: маркетплейс забирає низ, власний сайт бере верх. Листопад у графік не взятий: у обліку заповнені лише три дні.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Напрямок, що вже працює</p>
+    <h2 class="anim" style="--i:1">Simpler: з 50 тисяч до 1,7 млн за 20 місяців</h2>
+    <p class="lead anim" style="--i:2">Оборот сайту по місяцях, тис ₴</p>
+    <div class="sbars">
+      <div title="Березень 2025 · 50 453 ₴ · 9 замовлень · чек 5 606 ₴" class="sb bar-y" style="--h:3.0%;--i:0"></div>
+      <div title="Квітень 2025 · 61 427 ₴ · 12 замовлень · чек 5 119 ₴" class="sb bar-y" style="--h:3.6%;--i:1"></div>
+      <div title="Травень 2025 · 15 730 ₴ · 4 замовлень · чек 3 932 ₴" class="sb bar-y" style="--h:0.9%;--i:2"></div>
+      <div title="Червень 2025 · 71 667 ₴ · 8 замовлень · чек 8 958 ₴" class="sb bar-y" style="--h:4.2%;--i:3"></div>
+      <div title="Липень 2025 · 118 117 ₴ · 15 замовлень · чек 7 874 ₴" class="sb bar-y" style="--h:6.9%;--i:4"></div>
+      <div title="Серпень 2025 · 58 096 ₴ · 8 замовлень · чек 7 262 ₴" class="sb bar-y" style="--h:3.4%;--i:5"></div>
+      <div title="Вересень 2025 · 123 260 ₴ · 18 замовлень · чек 6 848 ₴" class="sb bar-y" style="--h:7.2%;--i:6"></div>
+      <div title="Жовтень 2025 · 140 510 ₴ · 17 замовлень · чек 8 265 ₴" class="sb bar-y" style="--h:8.2%;--i:7"></div>
+      <div title="Листопад 2025 · 165 854 ₴ · 25 замовлень · чек 6 634 ₴" class="sb bar-y" style="--h:9.7%;--i:8"></div>
+      <div title="Грудень 2025 · 174 644 ₴ · 21 замовлень · чек 8 316 ₴" class="sb bar-y" style="--h:10.2%;--i:9"></div>
+      <div title="Січень 2026 · 125 967 ₴ · 12 замовлень · чек 10 497 ₴" class="sb bar-y" style="--h:7.4%;--i:10"></div>
+      <div title="Лютий 2026 · 168 037 ₴ · 29 замовлень · чек 5 794 ₴" class="sb bar-y" style="--h:9.8%;--i:11"></div>
+      <div title="Березень 2026 · 159 115 ₴ · 22 замовлень · чек 7 232 ₴" class="sb bar-y" style="--h:9.3%;--i:12"></div>
+      <div title="Квітень 2026 · 153 957 ₴ · 21 замовлень · чек 7 331 ₴" class="sb bar-y" style="--h:9.0%;--i:13"></div>
+      <div title="Травень 2026 · 70 514 ₴ · 13 замовлень · чек 5 424 ₴" class="sb bar-y" style="--h:4.1%;--i:14"></div>
+      <div title="Червень 2026 · 178 280 ₴ · 21 замовлень · чек 8 490 ₴" class="sb bar-y" style="--h:10.4%;--i:15"></div>
+      <div title="Липень 2026 · 304 678 ₴ · 26 замовлень · чек 11 718 ₴" class="sb hi bar-y" style="--h:17.8%;--i:16"></div>
+      <div title="Серпень 2026 · 837 161 ₴ · 34 замовлень · чек 24 622 ₴" class="sb hi bar-y" style="--h:49.0%;--i:17"></div>
+      <div title="Вересень 2026 · 910 481 ₴ · 62 замовлень · чек 14 685 ₴" class="sb hi bar-y" style="--h:53.3%;--i:18"></div>
+      <div title="Жовтень 2026 · 1 709 475 ₴ · 79 замовлень · чек 21 639 ₴" class="sb hi bar-y" style="--h:100%;--i:19"></div>
+    </div>
+    <div class="smon">
+      <span>бер</span><span>кві</span><span>тра</span><span>чер</span><span>лип</span><span>сер</span><span>вер</span><span>жов</span><span>лис</span><span>гру</span>
+      <span>січ</span><span>лют</span><span>бер</span><span>кві</span><span>тра</span><span>чер</span><span>лип</span><span>сер</span><span>вер</span><span>жов</span>
+    </div>
+    <div class="syrs"><span style="flex:10">2025</span><span style="flex:10">2026</span></div>
+    <div class="grid g4">
+      <div class="tile anim" style="--i:3"><p class="lbl">Зростання з липня</p><p class="val">× 6,6</p><p class="sub">січень–червень 143 тис ₴/міс → липень–жовтень 940 тис</p></div>
+      <div class="tile anim" style="--i:4"><p class="lbl">Оборот за рік</p><p class="prev">2025 · 0,98 млн ₴</p><p class="val cmp">4,62 млн ₴</p><p class="sub">по 10 місяців у кожному році · +371%</p></div>
+      <div class="tile alert anim" style="--i:5"><p class="lbl">Середній чек 2026</p><p class="val">15 553 ₴</p><p class="sub">проти 12 947 ₴ по всіх магазинах</p></div>
+      <div class="tile anim" style="--i:6"><p class="lbl">Замовлень за рік</p><p class="prev">2025 · 137</p><p class="val cmp">319</p><p class="sub">+133% · частка в обороті підрозділу 26%</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide compact" data-notes="Нарешті розріз за рік, а не за місяць: це власний облік відділу, він ведеться помісячно з 2017 року. Головне тут — не підсумок, а те, як змінилась поведінка клієнта. Кошик, тобто самостійне оформлення на сайті, впав на чверть: 2 413 замовлень проти 1 821. А дзвінки виросли на 8%. Людина більше не хоче клікати сама, вона хоче поговорити — і це дорожче в роботі, але чек дзвінка 15 756 проти 11 085 у кошика, тож у грошах ми не втратили. Соцмережі виросли з двадцяти чотирьох замовлень до ста тридцяти п’яти, і цей канал ще ні в що не впирався. Загальний підсумок той самий, що й на обкладинці: замовлень на 3% менше, грошей на 13% більше, чек плюс 17%. Рядок «без каналу» — це замовлення, у яких джерело не проставили; їх п’ята частина, і це моя зона відповідальності, я зводжу розмітку.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Напрямок 4 · решта джерел · січень–жовтень кожного року</p>
+    <h2 class="anim" style="--i:1">Кошик здає, дзвінки й соцмережі ростуть</h2>
+    <div class="tw anim" style="--i:3">
+      <table>
+        <tr><th>Канал</th><th class="n">2025</th><th class="n">2026</th><th class="n">Зміна</th></tr>
+        <tr class="mark"><td>Кошик</td><td class="n">2 413</td><td class="n">1 821</td><td class="n dn">−25%</td></tr>
+        <tr class="mark"><td>Дзвінки</td><td class="n">1 627</td><td class="n">1 759</td><td class="n up">+8%</td></tr>
+        <tr><td>Чат і чат-бот</td><td class="n">406</td><td class="n">402</td><td class="n">−1%</td></tr>
+        <tr class="mark"><td>FB / Instagram</td><td class="n">24</td><td class="n">135</td><td class="n up">× 5,6</td></tr>
+        <tr><td>Без проставленого каналу</td><td class="n">855</td><td class="n">1 028</td><td class="n dn">+20%</td></tr>
+        <tr class="sum"><td>Разом замовлень</td><td class="n">5 325</td><td class="n">5 145</td><td class="n dn">−3%</td></tr>
+        <tr class="sum"><td>Оборот</td><td class="n">55,68 млн ₴</td><td class="n">63,17 млн ₴</td><td class="n up">+13%</td></tr>
+        <tr class="sum"><td>Середній чек</td><td class="n">10 457 ₴</td><td class="n">12 278 ₴</td><td class="n up">+17%</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-notes="Таблиця навмисне не про рекламу. Трафік я не прошу збільшувати — у рядку «ліди» та сама цифра. Весь розрив сидить в апруві, а 68% цього розриву пояснюють дві причини відмов: немає в наявності і строки. Це 208 лідів на місяць, 42% втраченого обсягу, 10,9 млн на рік.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Де ми зараз</p>
+    <h2 class="anim" style="--i:1">Дев’ять показників і стеля кожного</h2>
+    <div class="tw anim" style="--i:2">
+      <table>
+        <tr><th>Показник</th><th>Зараз</th><th>Потенціал</th></tr>
+        <tr><td>Оборот за рік</td><td>69,4 млн ₴ за 11 місяців</td><td class="up">139,6 млн ₴</td></tr>
+        <tr><td>Замовлень на місяць</td><td>501</td><td class="up">741</td></tr>
+        <tr><td>Лідів на місяць</td><td>1 852</td><td>1 852 — той самий трафік</td></tr>
+        <tr class="mark"><td>Апрув: конверсія ліда в угоду</td><td>27,0%</td><td class="up">40%</td></tr>
+        <tr><td>Середній чек</td><td>13 052 ₴</td><td class="up">14 500 ₴</td></tr>
+        <tr class="mark"><td>Відмови: немає в наявності та строки</td><td class="dn">2 340 лідів за рік</td><td class="up">0</td></tr>
+        <tr><td>Недозвони</td><td class="dn">104 на місяць</td><td class="up">до 20</td></tr>
+        <tr><td>Прикріплення допів</td><td>18,2%</td><td class="up">40%</td></tr>
+        <tr><td>4-й проєкт</td><td>0</td><td class="up">1,5 млн ₴/міс з вересня</td></tr>
+      </table>
+    </div>
+    <p class="kicker anim" style="--i:3">Два підсвічені рядки — одна проблема: виробництво.</p>
+  </div>
+</section>
+
+<section class="slide" data-notes="Головний слайд про те, що відділ зробив. Рік почався падінням: січень −10%, лютий −7%, квітень −14%. З травня перелом, і він не випадковий — сім місяців підряд, з наростанням. Липень у +4% — це місяць, коли строк виготовлення поїхав з 5 до 7 днів, перша ознака проблеми з виробництвом.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Перелом</p>
+    <h2 class="anim" style="--i:1">Двигун запрацював у травні</h2>
+    <p class="lead anim" style="--i:2">Оборот місяця до того самого місяця 2025 року</p>
+    <div class="cols" style="margin-top:1.5vh">
+      <div class="col"><div class="zone-up"></div><div class="zone-dn"><div class="b bar-y" style="--h:53.6%;--i:0"></div><p class="v neg">−10%</p></div></div>
+      <div class="col"><div class="zone-up"></div><div class="zone-dn"><div class="b bar-y" style="--h:37.5%;--i:1"></div><p class="v neg">−7%</p></div></div>
+      <div class="col"><div class="zone-up"><p class="v pos">+3%</p><div class="b bar-y" style="--h:6.3%;--i:2"></div></div><div class="zone-dn"></div></div>
+      <div class="col"><div class="zone-up"></div><div class="zone-dn"><div class="b bar-y" style="--h:75%;--i:3"></div><p class="v neg">−14%</p></div></div>
+      <div class="col"><div class="zone-up"><p class="v pos">+32%</p><div class="b bar-y" style="--h:66.7%;--i:4"></div></div><div class="zone-dn"></div></div>
+      <div class="col"><div class="zone-up"><p class="v pos">+29%</p><div class="b bar-y" style="--h:60.4%;--i:5"></div></div><div class="zone-dn"></div></div>
+      <div class="col"><div class="zone-up"><p class="v pos">+4%</p><div class="b bar-y" style="--h:8.3%;--i:6"></div></div><div class="zone-dn"></div></div>
+      <div class="col"><div class="zone-up"><p class="v pos">+25%</p><div class="b bar-y" style="--h:52.1%;--i:7"></div></div><div class="zone-dn"></div></div>
+      <div class="col"><div class="zone-up"><p class="v pos">+35%</p><div class="b bar-y" style="--h:72.9%;--i:8"></div></div><div class="zone-dn"></div></div>
+      <div class="col"><div class="zone-up"><p class="v pos">+41%</p><div class="b bar-y" style="--h:85.4%;--i:9"></div></div><div class="zone-dn"></div></div>
+      <div class="col peak"><div class="zone-up"><p class="v pos">+48%</p><div class="b bar-y" style="--h:100%;--i:10"></div></div><div class="zone-dn"></div></div>
+    </div>
+    <div class="months"><span>січ</span><span>лют</span><span>бер</span><span>кві</span><span>тра</span><span>чер</span><span>лип</span><span>сер</span><span>вер</span><span>жов</span><span>лис</span></div>
+    <p class="kicker anim" style="--i:3">Перші чотири місяці — мінус. Сім останніх — плюс, і він зростає кожен місяць.</p>
+    <p class="src anim" style="--i:4">Bitrix24, оборот за датою угоди, без браку лідів.</p>
+  </div>
+</section>
+
+<section class="slide compact" data-notes="Беремо кожного менеджера, розрізаємо його ліди по каналах і рахуємо апрув у кожному окремо. Колонка «Разом» показує складність самого каналу: Розетка і кошик конвертуються майже самі, дзвінок — ні. Реальні дірки видно тільки в такому розрізі: Шевченко на дзвінках і на формі, Брухаль на Меті й чатботі. Це адреси для навчання, а не привід когось звільняти.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Як ми це рахуємо</p>
+    <h2 class="anim" style="--i:1">Апрув кожного менеджера — окремо по кожному каналу</h2>
+    <div class="tw anim" style="--i:2">
+      <table>
+        <tr><th>Канал</th><th class="n">Разом</th><th class="n">Рудніков</th><th class="n">Сосєдко</th><th class="n">Брухаль</th><th class="n">Шевченко</th></tr>
+        <tr><td>Розетка</td><td class="n">78,6%</td><td class="n up">95,2%</td><td class="n">79,2%</td><td class="n">50,0%</td><td class="n">66,7%</td></tr>
+        <tr><td>Кошик</td><td class="n">67,3%</td><td class="n up">79,0%</td><td class="n">68,7%</td><td class="n">69,4%</td><td class="n">54,6%</td></tr>
+        <tr><td>Мета</td><td class="n">31,9%</td><td class="n up">39,8%</td><td class="n">32,6%</td><td class="n dn">16,7%</td><td class="n">27,8%</td></tr>
+        <tr><td>Форма</td><td class="n">31,7%</td><td class="n">37,5%</td><td class="n up">43,0%</td><td class="n dn">19,4%</td><td class="n dn">17,1%</td></tr>
+        <tr><td>Чатбот</td><td class="n">30,8%</td><td class="n up">34,3%</td><td class="n">31,0%</td><td class="n dn">19,0%</td><td class="n">28,8%</td></tr>
+        <tr class="mark"><td>Дзвінки</td><td class="n">24,4%</td><td class="n up">30,9%</td><td class="n">27,6%</td><td class="n">19,2%</td><td class="n dn">16,9%</td></tr>
+        <tr class="sum"><td>Усього</td><td class="n">36,9%</td><td class="n up">46,0%</td><td class="n">38,6%</td><td class="n">33,4%</td><td class="n dn">28,1%</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-notes="Слайд навмисне показує всі причини, а не тільки зручні. Дві найбільші — клієнт думає і не туди потрапили — це ринок і якість трафіку. Чотири підсвічені наші: наявність, недозвони, строки, доставка. Разом 977 із 2 804, тобто 34,8%. Окремо наголошую на «дорого»: лише 6,7%, тобто ціна не є нашою проблемою. Це важливо сказати вголос, бо перше, що пропонують на таких сесіях, — знизити ціну.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Відмови</p>
+    <h2 class="anim" style="--i:1">62,4% лідів ми бракуємо. Третину — через себе</h2>
+    <div class="grid g2" style="align-items:start">
+      <div class="grid" style="gap:clamp(7px,1.2vh,15px)">
+        <div class="rz"><p class="nm">Клієнт думає, шукає</p><div class="track"><div class="fill bar-x" style="--w:100%;--i:0"></div></div><p class="val">473 · 16,9%</p></div>
+        <div class="rz"><p class="nm">Не замовляли, не туди потрапили</p><div class="track"><div class="fill bar-x" style="--w:97.6%;--i:1"></div></div><p class="val">463 · 16,5%</p></div>
+        <div class="rz ours"><p class="nm">Немає в наявності</p><div class="track"><div class="fill bar-x" style="--w:78.7%;--i:2"></div></div><p class="val">374 · 13,3%</p></div>
+        <div class="rz ours"><p class="nm">Немає зв’язку, не додзвонились</p><div class="track"><div class="fill bar-x" style="--w:69.2%;--i:3"></div></div><p class="val">327 · 11,7%</p></div>
+        <div class="rz ours"><p class="nm">Строки</p><div class="track"><div class="fill bar-x" style="--w:42.6%;--i:4"></div></div><p class="val">202 · 7,2%</p></div>
+        <div class="rz"><p class="nm">Дорого</p><div class="track"><div class="fill bar-x" style="--w:39.6%;--i:5"></div></div><p class="val">189 · 6,7%</p></div>
+        <div class="rz"><p class="nm">Піду в магазин</p><div class="track"><div class="fill bar-x" style="--w:36.1%;--i:6"></div></div><p class="val">171 · 6,1%</p></div>
+        <div class="rz ours"><p class="nm">Доставка</p><div class="track"><div class="fill bar-x" style="--w:15.4%;--i:7"></div></div><p class="val">74 · 2,6%</p></div>
+      </div>
+      <div class="grid" style="gap:clamp(12px,2vh,26px)">
+        <div class="stat anim" style="--i:2"><p class="big" data-num="3854">3 854</p><p class="cap">забраковано лідів · з них 2 804 із вказаною причиною, 1 050 дублікати</p></div>
+        <div class="stat anim" style="--i:3"><p class="big" data-num="977">977</p><p class="cap">відмов з наших причин за 90 днів: наявність, строки, доставка, недозвони. За рік — близько 3 960</p></div>
+        <div class="stat anim" style="--i:4"><p class="big" data-num="34.8" data-dec="1" data-suf="%">34,8%</p><p class="cap">усього браку з причиною — це та частина, яка лікується, а не ринок</p></div>
+      </div>
+    </div>
+    <p class="kicker anim" style="--i:5">«Дорого» — лише 6,7%. Ціна не є нашою проблемою.</p>
+  </div>
+</section>
+
+<section class="slide compact" data-notes="Тут важливо розкласти шлях клієнта, а не просто перелічити причини відмов. Спочатку людина вирішує, чи взагалі залишати заявку: дивиться на ціну, на контент картки, на зручність сайту і на вагу бренду. Далі вона повільно переходить до консультації. На оформленні все залежить від того, звідки прийшла: якщо це кошик, продаж фактично вже закритий — конверсія 67,3%. Якщо дзвінок, вступає скіл менеджера: знання продукту і вміння продавати, і конверсія там лише 24,4%. І остання ланка — строки й доставка: умови мають підходити клієнту. Якщо всі ланки працюють, імовірність продажу зростає. А якщо подивитись на причини відмов, видно головне: ліміти впливають напряму. Наявність 374, строк 202, доставка 74 — разом 650 відмов за 90 днів. Зменшити строк — і динаміка зміниться одразу, без жодних інших змін.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Питання 1</p>
+    <h2 class="anim" style="--i:1">Що заважає покупцю оформити замовлення</h2>
+    <div class="asks">
+      <div class="askrow anim" style="--i:2">
+        <p class="no">1</p>
+        <div>
+          <h3>Рішення</h3>
+          <p>Ціна, контент картки, функціонал сайту, вага бренду. Саме тут клієнт вирішує, чи взагалі залишати заявку.</p>
+        </div>
+      </div>
+      <div class="askrow anim" style="--i:3">
+        <p class="no">2</p>
+        <div>
+          <h3>Консультація</h3>
+          <p>Клієнт повільно переходить від самостійного вибору до розмови. Тут ми або підхоплюємо, або втрачаємо.</p>
+        </div>
+      </div>
+      <div class="askrow anim" style="--i:4">
+        <p class="no">3</p>
+        <div>
+          <h3>Оформлення</h3>
+          <p>Кошик — продаж фактично закритий, конверсія 67,3%. Дзвінок — вирішує скіл менеджера: знання продукту і вміння продавати, конверсія 24,4%.</p>
+        </div>
+      </div>
+      <div class="askrow anim" style="--i:5">
+        <p class="no">4</p>
+        <div>
+          <h3>Строки й доставка</h3>
+          <p>Умови мають підходити клієнту. Немає в наявності 374, строк 202, доставка 74 — разом 650 відмов за 90 днів.</p>
+        </div>
+      </div>
+    </div>
+    <p class="kicker anim" style="--i:6">Хороший продукт, хороші умови і якісна консультація — ось запорука успіху рекламної кампанії. Без них будь-який бюджет працює впівсили.</p>
+  </div>
+</section>
+
+<section class="slide" data-notes="Приріст обороту матрасів +4,32 млн дали два сегменти. Але преміум у червні–жовтні додав лише +4% у штуках — насичується. А 11–15 тисяч дав +48%, і це живий сегмент: 66 моделей, приріст широкий. Відпускаємо низ до 4 тисяч і мертву середину. Застереження: собівартості в даних немає, тому висновки про гроші й обсяг, не про маржу.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Що продвигати</p>
+    <h2 class="anim" style="--i:1">Увесь приріст тримають два верхні сегменти</h2>
+    <div class="grid g2" style="align-items:start">
+      <div class="tw anim" style="--i:2">
+        <table>
+          <tr><th>Сегмент матраса</th><th class="n">Внесок</th><th class="n">Штук YoY</th><th class="n">Черв–жовт</th></tr>
+          <tr><td>до 4 тис ₴</td><td class="n dn">−0,96 млн</td><td class="n dn">−35%</td><td class="n">+10%</td></tr>
+          <tr><td>4–6 тис ₴</td><td class="n up">+1,20 млн</td><td class="n up">+21%</td><td class="n up">+42%</td></tr>
+          <tr><td>6–8 тис ₴</td><td class="n dn">−0,27 млн</td><td class="n dn">−11%</td><td class="n dn">−10%</td></tr>
+          <tr><td>8–11 тис ₴</td><td class="n dn">−0,15 млн</td><td class="n dn">−11%</td><td class="n">+5%</td></tr>
+          <tr class="mark"><td>11–15 тис ₴</td><td class="n up">+2,36 млн</td><td class="n up">+19%</td><td class="n up">+48%</td></tr>
+          <tr><td>понад 15 тис ₴</td><td class="n up">+2,16 млн</td><td class="n up">+13%</td><td class="n">+4%</td></tr>
+        </table>
+      </div>
+      <div class="grid" style="gap:clamp(10px,1.6vh,20px)">
+        <div class="note anim" style="--i:3"><h3>Флагман — 11–15 тисяч</h3><p>Частка у штуках 9,4 → 11,5 → 15,2%. Оборот 8,58 → 11,71 млн ₴. Чек замовлення 16 519 ₴ проти 11 134 у середньому. Зростає штуками, а не ціною.</p></div>
+        <div class="note warn anim" style="--i:4"><h3>І саме тут строк упав найсильніше</h3><p>Січень–липень — 4 дні, 3% довше двох тижнів. Серпень–листопад — 15 днів, 52%. Ми гальмуємо рівно там, де зростаємо.</p></div>
+      </div>
+    </div>
+    <p class="src anim" style="--i:5">1С, приріст обороту матрасів 2026 до 2025 = +4,32 млн ₴.</p>
+  </div>
+</section>
+
+<section class="slide" data-notes="Три речі, і всі вони про одне — про чек, а не про обсяг трафіку. Кредити й розстрочка: нам треба стратегія роботи з вищим чеком і справді цікаві пропозиції, бо дорогу модель рідко беруть однією оплатою. Картка товару: більше інформації і більше якісного візуального контенту — людина має зрозуміти, за що платить дорожче, саме в картці. Брендова реклама: системна робота з брендовим трафіком, бо платний трафік дорожчає, а брендовий запит ні. Разом це і є відповідь на питання: прибуток дає не новий трафік, а дорожчий чек на тому самому.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Питання 2</p>
+    <h2 class="anim" style="--i:1">Як залучати покупців із прибутком</h2>
+    <div class="grid g3">
+      <div class="note anim" style="--i:2">
+        <h3>Кредити й розстрочка</h3>
+        <p>Продумати стратегію роботи з вищим чеком і справді цікаві пропозиції.</p>
+      </div>
+      <div class="note anim" style="--i:3">
+        <h3>Картка товару</h3>
+        <p>Більше інформації в картці, більше якісного візуального контенту.</p>
+      </div>
+      <div class="note anim" style="--i:4">
+        <h3>Брендова реклама</h3>
+        <p>Системна робота з брендовим трафіком.</p>
+      </div>
+    </div>
+    <p class="kicker anim" style="--i:5">Прибуток дає не новий трафік, а дорожчий чек на тому самому.</p>
+  </div>
+</section>
+
+<section class="slide compact" data-notes="Тут усе всередині відділу і нічого не треба затверджувати. Перший рядок найбільший: розрив між першим і останнім менеджером 17,9 пункта, і якщо підтягнути команду до рівня, який уже є всередині, це плюс 464 угоди за 90 днів. Другий — про те, ЯК вчити: не взагалі, а на дзвінках, бо це найважчий канал. Недозвони і розмітка джерел — операційка, яку я закриваю сам. Останні два рядки — це ризики, про які краще сказати першим: 71% обороту на двох людях і повна відсутність роботи з базою.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Питання 3</p>
+    <h2 class="anim" style="--i:1">Що треба змінити в роботі відділу</h2>
+    <div class="tw anim" style="--i:2">
+      <table>
+        <tr><th>Що змінити</th><th>Підстава з даних</th></tr>
+        <tr class="mark"><td>Вирівняти апрув до 46%</td><td>розрив 17,9 п.п. · +464 угоди за 90 днів, це 6,6 млн ₴</td></tr>
+        <tr class="mark"><td>Вчити саме на дзвінках</td><td>найважчий канал: 24,4% проти 67,3% у кошика</td></tr>
+        <tr><td>Закрити недозвони</td><td>327 за 90 днів, близько 109 на місяць</td></tr>
+        <tr><td>Проставляти джерело замовлення</td><td>1 028 замовлень за рік без каналу — 20%</td></tr>
+        <tr><td>Підняти прикріплення допів</td><td>18,2% → 40%, у преміумі вже 17,1%</td></tr>
+        <tr><td>Зняти концентрацію</td><td>двоє менеджерів дають 71% обороту</td></tr>
+        <tr><td>Почати працювати з базою</td><td>повторних покупців 1,7%</td></tr>
+      </table>
+    </div>
+    <p class="kicker anim" style="--i:3">Усе в цьому списку — всередині відділу. Нічого затверджувати не треба.</p>
+  </div>
+</section>
+
+<section class="slide" data-notes="Плани по тих самих чотирьох напрямках, щоб було видно, що це не окремий список справ, а продовження того, що показав раніше. ШІ-адмінка — це головна економія: той самий бюджет дає вдвічі більше візуальних і технічних змін, тобто швидкість роботи з сайтом зростає без додаткових грошей. Новий інтернет-магазин із застосунком — це четвертий проєкт, основний оборот з вересня. TikTok щойно запустили, цифр ще немає, навмисно не обіцяю. І головне внизу: мета не в тому, щоб один канал вистрілив, а в тому, щоб жоден не був критичним. Сьогодні 43% обороту тримаються на двох сайтах, де немає асортиментного важеля.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">План</p>
+    <h2 class="anim" style="--i:1">Що плануємо зробити</h2>
+    <div class="grid g2">
+      <div class="note anim" style="--i:2">
+        <h3>Напрямок 1 · бренд</h3>
+        <p>Переводимо UA і COM на ШІ-адмінку: у тому ж бюджеті вдвічі більше візуальних і технічних змін. Ребрендинг COM — адаптація під бренд-бук.</p>
+      </div>
+      <div class="note anim" style="--i:3">
+        <h3>Напрямок 2 · власні майданчики</h3>
+        <p>Simpler — контроль динаміки й утримання темпу. Запуск нового інтернет-магазину із застосунком: основний оборот з вересня.</p>
+      </div>
+      <div class="note anim" style="--i:4">
+        <h3>Напрямок 3 · маркетплейси</h3>
+        <p>Посилення присутності: більше майданчиків і ширший асортимент. Апрув 53% показує, що клієнт там приходить уже готовим.</p>
+      </div>
+      <div class="note anim" style="--i:5">
+        <h3>Напрямок 4 · соцмережі</h3>
+        <p>Канал дав результат — піднімаємо ROAS і нарощуємо оборот. TikTok щойно запустили, проробляємо; цифр поки немає.</p>
+      </div>
+    </div>
+    <p class="kicker anim" style="--i:6">Головна мета — вирівняти частки джерел. Оборот не має залежати від одного.</p>
+  </div>
+</section>
+
+<section class="slide" data-notes="Закриваю тим, що знімає питання довіри до цифр. Усе, що я показав, лежить у дашборді й перераховується автоматично з Bitrix24, Ringostat і Meta. Посилання дам одразу після сесії — воно працює по ключу, без паролю. Я не прошу вірити презентації, я пропоную дивитись на ті самі дані, що дивлюсь сам.">
+  <div class="inner">
+    <p class="eyebrow anim" style="--i:0">Перевірка</p>
+    <h2 class="anim" style="--i:1">Як ви це перевірите без мене</h2>
+    <a class="link anim" style="--i:3" href="https://matro-dashboard.onrender.com/shop/VV3tL1YA_K_FImc_eEu0GqSiMj-y9sZ-/" target="_blank" rel="noopener">matro-dashboard.onrender.com/shop/VV3tL1YA_K_FImc_eEu0GqSiMj-y9sZ-/</a>
+    <div class="grid g2">
+      <ul class="plain anim" style="--i:4">
+        <li>Оборот і угоди день у день</li>
+        <li>Ліди за каналами і джерелами</li>
+        <li>Конверсія по кожному менеджеру</li>
+      </ul>
+      <ul class="plain anim" style="--i:5">
+        <li>Причини браку лідів — та сама цифра 208</li>
+        <li>Топ товарів у обороті</li>
+        <li>Дзвінки з розбивкою по трьох сайтах</li>
+      </ul>
+    </div>
+    <p class="kicker anim" style="--i:6">Жодної звітності раз на квартал. Відкрито, щодня, тими самими цифрами, що в цій презентації.</p>
+  </div>
+</section>
+
+</div>
+
+<div id="notes" hidden></div>
+
+<div id="bar">
+  <button class="btn" id="prev" type="button">← Назад</button>
+  <button class="btn primary" id="next" type="button">Далі →</button>
+  <button class="btn" id="notesBtn" type="button">Нотатки</button>
+  <button class="btn" id="fsBtn" type="button">На весь екран</button>
+  <button class="btn accent" id="dlBtn" type="button" hidden>↓ Завантажити файл</button>
+  <span id="count"></span>
+</div>
+
+<script>
+(function () {
+  var PRISTINE = document.documentElement.outerHTML;
+
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var prog = document.getElementById('prog');
+  var count = document.getElementById('count');
+  var notes = document.getElementById('notes');
+  var notesBtn = document.getElementById('notesBtn');
+  var idx = 0;
+  var notesOpen = false;
+
+  function fmt(v, dec) {
+    var s = dec ? v.toFixed(dec).replace('.', ',') : String(Math.round(v));
+    var parts = s.split(',');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return parts.join(',');
+  }
+
+  function runCounters(slide) {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    slide.querySelectorAll('[data-num]').forEach(function (el, k) {
+      var target = parseFloat(el.getAttribute('data-num'));
+      if (isNaN(target)) return;
+      var dec = parseInt(el.getAttribute('data-dec') || '0', 10);
+      var pre = el.getAttribute('data-pre') || '';
+      var suf = el.getAttribute('data-suf') || '';
+      if (reduce) { el.textContent = pre + fmt(target, dec) + suf; return; }
+      var dur = 850;
+      var delay = 160 + k * 90;
+      var start = null;
+      el.textContent = pre + fmt(0, dec) + suf;
+      function step(ts) {
+        if (start === null) start = ts;
+        var t = (ts - start - delay) / dur;
+        if (t < 0) { requestAnimationFrame(step); return; }
+        if (t >= 1) { el.textContent = pre + fmt(target, dec) + suf; return; }
+        var e = 1 - Math.pow(1 - t, 3);
+        el.textContent = pre + fmt(target * e, dec) + suf;
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  function show(i) {
+    idx = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, k) { s.classList.toggle('live', k === idx); });
+    prog.style.width = ((idx + 1) / slides.length * 100) + '%';
+    count.textContent = (idx + 1) + ' / ' + slides.length;
+    notes.textContent = slides[idx].getAttribute('data-notes') || '';
+    window.scrollTo(0, 0);
+    runCounters(slides[idx]);
+  }
+
+  document.getElementById('prev').addEventListener('click', function () { show(idx - 1); });
+  document.getElementById('next').addEventListener('click', function () { show(idx + 1); });
+
+  notesBtn.addEventListener('click', function () {
+    notesOpen = !notesOpen;
+    notes.hidden = !notesOpen;
+    notesBtn.textContent = notesOpen ? 'Сховати нотатки' : 'Нотатки';
+  });
+
+  var fsBtn = document.getElementById('fsBtn');
+  fsBtn.addEventListener('click', function () {
+    try {
+      if (document.fullscreenElement) { document.exitFullscreen(); }
+      else { document.documentElement.requestFullscreen().catch(function () {}); }
+    } catch (e) { /* не підтримується — кнопка просто нічого не робить */ }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(idx + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(idx - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); show(0); }
+    else if (e.key === 'End') { e.preventDefault(); show(slides.length - 1); }
+    else if (e.key === 'n' || e.key === 'N' || e.key === 'т' || e.key === 'Т') { notesBtn.click(); }
+  });
+
+  show(0);
+
+  var dlBtn = document.getElementById('dlBtn');
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('downloads').then(function (downloads) {
+      if (!downloads) return;
+      dlBtn.hidden = false;
+      dlBtn.addEventListener('click', function () {
+        dlBtn.disabled = true;
+        dlBtn.textContent = 'Готую файл…';
+        downloads.save({
+          filename: 'matroluxe-strategichna-sesiya.html',
+          data: '<!doctype html>\n' + PRISTINE
+        }).then(function () {
+          dlBtn.textContent = '✓ Завантажено';
+          setTimeout(function () { dlBtn.textContent = '↓ Завантажити файл'; dlBtn.disabled = false; }, 2500);
+        }).catch(function () {
+          dlBtn.textContent = 'Не вдалося';
+          setTimeout(function () { dlBtn.textContent = '↓ Завантажити файл'; dlBtn.disabled = false; }, 2500);
+        });
+      });
+    }).catch(function () {});
+  }
+})();
+</script>
+
+<script>
+(function () {
+  var b = document.getElementById('dlBtn');
+  if (!b || (window.claude && typeof window.claude.use === 'function')) return;
+  b.hidden = false;
+  b.addEventListener('click', function () {
+    var blob = new Blob(['<!doctype html>\n' + document.documentElement.outerHTML],
+                        {type: 'text/html;charset=utf-8'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'matroluxe-strategichna-sesiya.html';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  });
+})();
+</script>
+</body>
+</html>
