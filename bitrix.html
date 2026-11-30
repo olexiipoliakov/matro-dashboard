@@ -409,6 +409,10 @@
     </div>
   </div>
 
+  <div id="hist-warn" style="display:none;font-size:12.5px;color:var(--warning);
+       border-left:3px solid var(--warning);padding:9px 13px;margin:-8px 0 18px;
+       background:rgba(255,200,77,.06);border-radius:0 6px 6px 0"></div>
+
   <div class="sec-head"><span class="n">1</span><h2>Менеджери</h2><span class="ln"></span></div>
   <div style="font-size:12px;color:var(--ink-soft);margin:-8px 0 14px">Угоди та ліди за вибраний період у розрізі відповідального · <a href="managers.html" style="color:var(--accent);font-weight:600">окрема сторінка для команди &rarr;</a></div>
   <div class="mgr-switch" id="mgr-sites"></div>
@@ -486,6 +490,79 @@ let curFrom=null, curTo=null;
 // іменами (так само, як на головній).
 let CRM_RAW=null, KPI_FROM=null, KPI_TO=null;
 
+// ── архів за всю історію ─────────────────────────────────────────────────
+// bitrix_data.json тримає лише останні 90 днів (DAYS_BACK у fetch_bitrix.py):
+// файл лежить у публічному репозиторії й качається браузером при кожному
+// відкритті сторінки, тому рік у ньому тримати задорого. Повна історія
+// збирається окремим воркфлоу в bitrix_history.json — денні підсумки,
+// закриті місяці позначені в months_done і більше не перетягуються.
+//
+// Архів підмішується ТІЛЬКИ в чотири верхні плитки і тільки за ті дні, яких
+// немає в живому зрізі. Розрізи нижче — менеджери, джерела, причини браку,
+// товари — у ньому не деталізовані, тому лишаються на 90 днях і отримують
+// про це явну плашку. Мовчки показувати три місяці під заголовком «січень —
+// листопад» не можна: саме так і народжуються неправильні висновки.
+let HIST = null;        // {rows:[{date,deals,sum,leads,leads_lost}], months_done:[]}
+let HIST_WARN = '';     // заповнюється, якщо архів не зійшовся з живим зрізом
+
+async function loadHistory(){
+  try{
+    const r = await fetch('bitrix_history.json?_='+Date.now());
+    if(!r.ok) return;
+    const h = await r.json();
+    if(Array.isArray(h.rows)) HIST = h;
+  }catch(e){ /* архіву може не бути — сторінка працює як раніше */ }
+}
+
+// Сума архівних днів у діапазоні, але суворо ДО початку живого зрізу: дні
+// перекриття беремо з живих даних, інакше вони порахувались би двічі.
+function histSum(from, to, liveFrom){
+  const out = {days:0, deals:0, sum:0, leads:0, lost:0};
+  if(!HIST || !liveFrom) return out;
+  (HIST.rows||[]).forEach(r=>{
+    const d = r.date;
+    if(!d || d >= liveFrom) return;
+    if(from && d < from) return;
+    if(to && d > to) return;
+    out.days++;
+    out.deals += r.deals || 0;
+    out.sum   += r.sum   || 0;
+    out.leads += r.leads || 0;
+    out.lost  += r.leads_lost || 0;
+  });
+  return out;
+}
+
+// Звірка на перекритті. Архів і живий зріз описують ті самі дні, тому мають
+// давати ту саму цифру. Якщо методики розійшлись — склеювати не можна: сума,
+// зібрана двома різними способами, виглядає правдоподібно і тим гірша.
+function histCheck(liveFrom){
+  HIST_WARN = '';
+  if(!HIST || !liveFrom || !RAW) return;
+  const turn = {};
+  (RAW.deal_categories||[]).forEach(c=>{ turn[c.deal_id] = c.turnover || 0; });
+  const stages = (RAW.meta && RAW.meta.stages) || {};
+  const dropped = d => DROP_STAGE_NAMES.includes(
+    String((stages[d.stage_id]||{}).name||'').trim().toLowerCase());
+  let maxDate = '', liveSum = 0;
+  (RAW.deals||[]).forEach(d=>{
+    if(d.date && d.date > maxDate) maxDate = d.date;
+    if(dropped(d)) return;
+    liveSum += turn[d.id] || 0;
+  });
+  let archSum = 0, archDays = 0;
+  (HIST.rows||[]).forEach(r=>{
+    if(!r.date || r.date < liveFrom) return;
+    if(maxDate && r.date > maxDate) return;
+    archSum += r.sum || 0;
+    archDays++;
+  });
+  // Останній день зрізу ще не закритий, тому дрібна розбіжність нормальна.
+  if(archDays < 20 || !liveSum) return;
+  const diff = Math.abs(archSum - liveSum) / liveSum * 100;
+  if(diff > 3) HIST_WARN = `архів і живий зріз розходяться на ${fmt1(diff)}% на спільних днях`;
+}
+
 async function load(){
   try{
     const res=await fetch('bitrix_data.json?_='+Date.now());
@@ -501,6 +578,8 @@ async function load(){
     loadRingSites();   // без await: таблиця не повинна чекати на дзвінки
     document.getElementById('updated').textContent = RAW.generated_at || '—';
     document.getElementById('period-from').textContent = RAW.period_from ? fmtDate(RAW.period_from) : '—';
+    await loadHistory();
+    histCheck(RAW.period_from);
     // Відкриваємося на сьогоднішньому дні, як головна: керівник заходить
     // сюди з питанням «як ми йдемо сьогодні», і підсумок за три місяці на
     // його місці — не відповідь. «Всі» лишаються сусідньою кнопкою.
@@ -711,12 +790,38 @@ function applyFilter(){
   const deals=(RAW.deals||[]).filter(d=>(!curFrom||d.date>=curFrom)&&(!curTo||d.date<=curTo));
   const leads=(RAW.leads||[]).filter(l=>(!curFrom||l.date>=curFrom)&&(!curTo||l.date<=curTo));
   const dealCats=(RAW.deal_categories||[]).filter(d=>(!curFrom||d.date>=curFrom)&&(!curTo||d.date<=curTo));
+  // Архів за дні, яких немає в живому зрізі. Якщо звірка на перекритті не
+  // зійшлась — не склеюємо зовсім: краще чесні 90 днів і пояснення, ніж сума
+  // з двох різних методик.
+  const extra = HIST_WARN ? {days:0, deals:0, sum:0, leads:0, lost:0}
+                          : histSum(curFrom, curTo, RAW.period_from);
+
   const info=document.getElementById('period-info');
-  const dd=new Set([...deals.map(d=>d.date),...leads.map(l=>l.date)]).size;
+  const dd=new Set([...deals.map(d=>d.date),...leads.map(l=>l.date)]).size + extra.days;
   info.textContent = curFrom||curTo ? `${fmtDate(curFrom)} — ${fmtDate(curTo)} · ${dd} дн.` : 'весь період';
+
+  // Плашка потрібна саме тоді, коли все начебто працює: період заходить за
+  // межу живого зрізу, верхні плитки вже за весь рік, а таблиця менеджерів
+  // під ними — ні. Без цього рядка вона читається як річна.
+  const warn=document.getElementById('hist-warn');
+  if(warn){
+    if(HIST_WARN){
+      warn.textContent = `Обраний період ширший за живий зріз, але ${HIST_WARN}. `
+        + `Показано лише останні 90 днів — склеювати такі дані не можна.`;
+      warn.style.display='';
+    } else if(extra.days){
+      warn.textContent = `Верхні плитки — за весь обраний період: ${extra.days} дн. узято з архіву. `
+        + `Менеджери, джерела, причини браку й товари архів не деталізує, `
+        + `тому вони за останні 90 днів.`;
+      warn.style.display='';
+    } else {
+      warn.style.display='none';
+    }
+  }
+
   syncStepper();
   renderFreshness();
-  render(deals, leads);
+  render(deals, leads, extra);
   renderCategoryTurnover(dealCats);
 }
 
@@ -1030,36 +1135,51 @@ let CURRENT_LEADS_RAW=[], CURRENT_DEALS_RAW=[], SELECTED_MANAGER=null, CURRENT_B
 // Окремою функцією — і щоб було видно, що саме показують плитки, і тому що
 // kpi-trend.js обгортає саме renderKpi: її виклик для нього сигнал, що дані
 // змінились і графік час перемалювати.
-function renderKpi(deals, leads){
+function renderKpi(deals, leads, extra){
   const set = (id, html) => { const el=document.getElementById(id); if(el) el.innerHTML = html; };
+  // ex — денні підсумки з архіву за дні поза живим зрізом. У ньому немає ні
+  // стадій угод, ні джерел лідів, тому додається тільки те, що він справді
+  // знає: кількість, сума, ліди й брак лідів.
+  const ex = extra || {days:0, deals:0, sum:0, leads:0, lost:0};
+  const cleanCount = deals.clean_count + ex.deals;
+  const cleanSum   = deals.clean_sum   + ex.sum;
+  const leadsTotal = leads.total_count + ex.leads;
+  const leadsRej   = leads.rejected_count + ex.lost;
   // Конверсія без лідів — прочерк, а не нуль: нуль читався б як «працювали
   // й не продали», хоча насправді ділити нема на що.
-  const conv = leads.total_count ? deals.clean_count / leads.total_count * 100 : null;
+  const conv = leadsTotal ? cleanCount / leadsTotal * 100 : null;
 
-  set('kpi-turnover', `${fmt(deals.clean_sum)}<span class="cur">₴</span>`);
-  set('kpi-turnover-sub', `валом: ${fmt(deals.total_count)} · ${fmt(deals.total_sum)} грн`);
+  set('kpi-turnover', `${fmt(cleanSum)}<span class="cur">₴</span>`);
+  set('kpi-turnover-sub', ex.days
+      ? `з них ${fmt(ex.sum)} грн за ${ex.days} дн. з архіву`
+      : `валом: ${fmt(deals.total_count)} · ${fmt(deals.total_sum)} грн`);
 
-  set('kpi-deals', fmt(deals.clean_count));
-  set('kpi-deals-sub', `забраковано: <b>${fmt(deals.lost_count)}</b> · ${fmt(deals.lost_sum)} грн`);
-  set('kpi-deals-drop', deals.drop_by_name.length
-      ? deals.drop_by_name.map(([n,c])=>`${escapeHtml(n)}: ${c}`).join(' · ')
-      : 'відмов і помилкових немає');
+  set('kpi-deals', fmt(cleanCount));
+  set('kpi-deals-sub', `забраковано: <b>${fmt(deals.lost_count)}</b> · ${fmt(deals.lost_sum)} грн`
+      + (ex.days ? ' <span style="opacity:.7">(за 90 днів)</span>' : ''));
+  set('kpi-deals-drop', ex.days
+      ? 'розбивка відмов — лише за останні 90 днів'
+      : (deals.drop_by_name.length
+          ? deals.drop_by_name.map(([n,c])=>`${escapeHtml(n)}: ${c}`).join(' · ')
+          : 'відмов і помилкових немає'));
 
-  set('kpi-leads', fmt(leads.total_count));
-  set('kpi-leads-sub', `забраковано: <b>${fmt(leads.rejected_count)}</b> · ${fmt1(leads.rejected_rate)}%`);
-  set('kpi-leads-conv', `${fmt(leads.converted_count)} конвертовано`);
+  set('kpi-leads', fmt(leadsTotal));
+  set('kpi-leads-sub', `забраковано: <b>${fmt(leadsRej)}</b> · `
+      + `${fmt1(leadsTotal ? leadsRej / leadsTotal * 100 : 0)}%`);
+  set('kpi-leads-conv', `${fmt(leads.converted_count)} конвертовано`
+      + (ex.days ? ' за 90 днів' : ''));
 
   set('kpi-conv', conv === null ? '—'
       : `${conv < 10 ? fmt1(conv) : fmt(conv)}<span class="cur">%</span>`);
 }
 
-function render(dealsRaw, leadsRaw){
+function render(dealsRaw, leadsRaw, extra){
   CURRENT_DEALS_RAW=dealsRaw; CURRENT_LEADS_RAW=leadsRaw;
   const deals=aggregateDeals(dealsRaw);
   const leads=aggregateLeads(leadsRaw, deals.by_manager);
   CURRENT_BY_MANAGER = deals.by_manager; // після aggregateLeads тут вже є й дані по лідах (той самий об'єкт)
 
-  renderKpi(deals, leads);
+  renderKpi(deals, leads, extra);
 
   renderRejectReasons(leadsRaw);
   renderManagers(deals.by_manager);
