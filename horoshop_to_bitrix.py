@@ -136,7 +136,7 @@ def build_lead(o):
         "TITLE": f"Заказ с сайта №{o['order_id']}" + (f" — {name}" if name else ""),
         "NAME": name,
         "STATUS_ID": "NEW",
-        "SOURCE_ID": "WEB",
+        "SOURCE_ID": "UC_8AMYMZ",
         "SOURCE_DESCRIPTION": f"Хорошоп ({DOMAIN})",
         "ASSIGNED_BY_ID": ASSIGNED_ID,
         "OPPORTUNITY": money(o.get("total_sum")),
