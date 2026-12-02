@@ -1,22 +1,16 @@
 {
   "demo": false,
-  "generated_at": "30.11.2026 19:36",
-  "duration_sec": 932.3,
-  "total_checked": 1060,
-  "total_products": 699,
-  "total_errors": 1,
+  "generated_at": "02.12.2026 02:19",
+  "duration_sec": 688.4,
+  "total_checked": 1061,
+  "total_products": 700,
+  "total_errors": 0,
   "issue_types": [
-    {
-      "key": "page_error",
-      "label": "Сторінка не відкривається",
-      "color": "danger",
-      "count": 1
-    },
     {
       "key": "no_meta_desc",
       "label": "Без meta description",
       "color": "danger",
-      "count": 43
+      "count": 41
     },
     {
       "key": "dup_title",
@@ -34,25 +28,25 @@
       "key": "title_long",
       "label": "Title задовгий",
       "color": "warning",
-      "count": 884
+      "count": 885
     },
     {
       "key": "title_short",
       "label": "Title закороткий",
       "color": "info",
-      "count": 46
+      "count": 43
     },
     {
       "key": "desc_long",
       "label": "Опис задовгий",
       "color": "warning",
-      "count": 20
+      "count": 21
     },
     {
       "key": "desc_short",
       "label": "Опис закороткий",
       "color": "info",
-      "count": 41
+      "count": 40
     },
     {
       "key": "no_description",
@@ -1107,7 +1101,7 @@
       "url": "https://matroluxe.ua/ua/like"
     },
     {
-      "name": "Матрац Like/Лайк коробці",
+      "name": "Матрац Like/Лайк в коробці",
       "url": "https://matroluxe.ua/ua/like-v-korobke"
     },
     {
@@ -1151,7 +1145,7 @@
       "url": "https://matroluxe.ua/ua/matras-butterfly-azalia"
     },
     {
-      "name": "Матрац Camelia/Камелія двосторінній",
+      "name": "Матрац Camelia/Камелія двосторонній",
       "url": "https://matroluxe.ua/ua/matras-butterfly-camelia-dvustoronniy"
     },
     {
@@ -1159,7 +1153,7 @@
       "url": "https://matroluxe.ua/ua/matras-butterfly-camelia-kokos-dvustoronniy"
     },
     {
-      "name": "Матрац Rose/Роуз Двосторінній",
+      "name": "Матрац Rose/Роуз Двосторонній",
       "url": "https://matroluxe.ua/ua/matras-butterfly-rose-dvustoronniy"
     },
     {
@@ -1259,11 +1253,11 @@
       "url": "https://matroluxe.ua/ua/matras-kiss"
     },
     {
-      "name": "Матрац Kozak/Козак",
+      "name": "Матрац Kozak/Козак NEW",
       "url": "https://matroluxe.ua/ua/matras-kozak"
     },
     {
-      "name": "Матрац Kozak Coсos/Козак Кокос",
+      "name": "Матрац Kozak Coсos/Козак Кокос NEW",
       "url": "https://matroluxe.ua/ua/matras-kozak-cosos"
     },
     {
@@ -1427,7 +1421,7 @@
       "url": "https://matroluxe.ua/ua/matras-topper-futon-1-byaz"
     },
     {
-      "name": "Матрац топпер Topper-futon 1  cocos/Топер-футон 1 кокос жакард",
+      "name": "Матрац топпер Topper-futon 1 cocos/Топер-футон 1 кокос жакард",
       "url": "https://matroluxe.ua/ua/matras-topper-futon-1-coconut-jacquard"
     },
     {
@@ -1481,6 +1475,10 @@
     {
       "name": "Матрац топпер Transform Support/Сапорт",
       "url": "https://matroluxe.ua/ua/matrats-toper-transform-support"
+    },
+    {
+      "name": "Матрац Бордо/Bordo",
+      "url": "https://matroluxe.ua/ua/mattress-bordo"
     },
     {
       "name": "Матрац Hot wheels/Хотвілс",
@@ -2868,13 +2866,6 @@
       "detail": ""
     },
     {
-      "name": "mattress-bordo",
-      "url": "https://matroluxe.ua/ua/mattress-bordo",
-      "category": "—",
-      "issue": "page_error",
-      "detail": "немає відповіді: ReadTimeout"
-    },
-    {
       "name": "20 колекцій",
       "url": "https://matroluxe.ua/ua/20-kollekciy",
       "category": "—",
@@ -3132,34 +3123,6 @@
       "category": "—",
       "issue": "no_meta_desc",
       "detail": ""
-    },
-    {
-      "name": "Black Week м'яка",
-      "url": "https://matroluxe.ua/ua/black-friday-myagkaya-mebel",
-      "category": "—",
-      "issue": "title_short",
-      "detail": "16 символів"
-    },
-    {
-      "name": "Black Week м'яка",
-      "url": "https://matroluxe.ua/ua/black-friday-myagkaya-mebel",
-      "category": "—",
-      "issue": "no_meta_desc",
-      "detail": ""
-    },
-    {
-      "name": "Black Week",
-      "url": "https://matroluxe.ua/ua/black-week",
-      "category": "—",
-      "issue": "title_short",
-      "detail": "10 символів"
-    },
-    {
-      "name": "Black Week",
-      "url": "https://matroluxe.ua/ua/black-week",
-      "category": "—",
-      "issue": "desc_short",
-      "detail": "10 символів"
     },
     {
       "name": "Блог",
@@ -3451,7 +3414,7 @@
     {
       "name": "Матрац Blogger/Блогер",
       "url": "https://matroluxe.ua/ua/blogger",
-      "category": "HoReCa",
+      "category": "Текстиль та аксесуари",
       "issue": "title_long",
       "detail": "92 символів — обріжеться у видачі"
     },
@@ -3703,84 +3666,84 @@
     {
       "name": "Ліжко кутове Preston/Престон без механізму (90х190)",
       "url": "https://matroluxe.ua/ua/crovat-uglovye-preston",
-      "category": "Текстиль та аксесуари",
+      "category": "HoReCa",
       "issue": "title_long",
       "detail": "123 символів — обріжеться у видачі"
     },
     {
       "name": "Ліжко кутове Preston/Престон без механізму (120х190)",
       "url": "https://matroluxe.ua/ua/crovat-uglovye-preston-1",
-      "category": "Текстиль та аксесуари",
+      "category": "HoReCa",
       "issue": "title_long",
       "detail": "124 символів — обріжеться у видачі"
     },
     {
       "name": "Ліжко кутове Preston/Престон без механізму (140х190)",
       "url": "https://matroluxe.ua/ua/crovat-uglovye-preston-140-190",
-      "category": "Текстиль та аксесуари",
+      "category": "HoReCa",
       "issue": "title_long",
       "detail": "124 символів — обріжеться у видачі"
     },
     {
       "name": "Ліжко кутове Preston/Престон без механізму (140х200)",
       "url": "https://matroluxe.ua/ua/crovat-uglovye-preston-140-200",
-      "category": "Текстиль та аксесуари",
+      "category": "HoReCa",
       "issue": "title_long",
       "detail": "124 символів — обріжеться у видачі"
     },
     {
       "name": "Ліжко кутове Preston/Престон без механізму (80х190)",
       "url": "https://matroluxe.ua/ua/crovat-uglovye-preston-80-190",
-      "category": "Текстиль та аксесуари",
+      "category": "HoReCa",
       "issue": "title_long",
       "detail": "123 символів — обріжеться у видачі"
     },
     {
       "name": "Ліжко кутове Preston/Престон без механізму (90х200)",
       "url": "https://matroluxe.ua/ua/crovat-uglovye-preston-90-200",
-      "category": "Текстиль та аксесуари",
+      "category": "HoReCa",
       "issue": "title_long",
       "detail": "123 символів — обріжеться у видачі"
     },
     {
       "name": "Ліжко кутове Preston/Престон з механізмом (90х190)",
       "url": "https://matroluxe.ua/ua/crovat-uglovye-preston-s-podyomnym-mehanizmom",
-      "category": "Текстиль та аксесуари",
+      "category": "HoReCa",
       "issue": "title_long",
       "detail": "122 символів — обріжеться у видачі"
     },
     {
       "name": "Ліжко кутове Preston/Престон з механізмом (120х190)",
       "url": "https://matroluxe.ua/ua/crovat-uglovye-preston-s-podyomnym-mehanizmom-1",
-      "category": "Текстиль та аксесуари",
+      "category": "HoReCa",
       "issue": "title_long",
       "detail": "123 символів — обріжеться у видачі"
     },
     {
       "name": "Ліжко кутове Preston/Престон з механізмом (140х190)",
       "url": "https://matroluxe.ua/ua/crovat-uglovye-preston-s-podyomnym-mehanizmom-140-190",
-      "category": "Текстиль та аксесуари",
+      "category": "HoReCa",
       "issue": "title_long",
       "detail": "123 символів — обріжеться у видачі"
     },
     {
       "name": "Ліжко кутове Preston/Престон з механізмом (140х200)",
       "url": "https://matroluxe.ua/ua/crovat-uglovye-preston-s-podyomnym-mehanizmom-140-200",
-      "category": "Текстиль та аксесуари",
+      "category": "HoReCa",
       "issue": "title_long",
       "detail": "123 символів — обріжеться у видачі"
     },
     {
       "name": "Ліжко кутове Preston/Престон з механізмом (80х190)",
       "url": "https://matroluxe.ua/ua/crovat-uglovye-preston-s-podyomnym-mehanizmom-80-190",
-      "category": "Текстиль та аксесуари",
+      "category": "HoReCa",
       "issue": "title_long",
       "detail": "122 символів — обріжеться у видачі"
     },
     {
       "name": "Ліжко кутове Preston/Престон з механізмом (90х200)",
       "url": "https://matroluxe.ua/ua/crovat-uglovye-preston-s-podyomnym-mehanizmom-90-200",
-      "category": "Текстиль та аксесуари",
+      "category": "HoReCa",
       "issue": "title_long",
       "detail": "122 символів — обріжеться у видачі"
     },
@@ -5138,7 +5101,7 @@
     {
       "name": "Крісло Cloud/Клоуд",
       "url": "https://matroluxe.ua/ua/kreslo-cloud",
-      "category": "HoReCa",
+      "category": "—",
       "issue": "title_long",
       "detail": "89 символів — обріжеться у видачі"
     },
@@ -5159,7 +5122,7 @@
     {
       "name": "Крісло Madrid/Мадрид",
       "url": "https://matroluxe.ua/ua/kreslo-madrid",
-      "category": "HoReCa",
+      "category": "—",
       "issue": "title_long",
       "detail": "92 символів — обріжеться у видачі"
     },
@@ -5850,20 +5813,6 @@
       "detail": "72 символів — обріжеться у видачі"
     },
     {
-      "name": "Квартальна акція",
-      "url": "https://matroluxe.ua/ua/kvartalnaya-aktsiya",
-      "category": "—",
-      "issue": "title_short",
-      "detail": "16 символів"
-    },
-    {
-      "name": "Квартальна акція",
-      "url": "https://matroluxe.ua/ua/kvartalnaya-aktsiya",
-      "category": "—",
-      "issue": "no_meta_desc",
-      "detail": ""
-    },
-    {
       "name": "Lacoda",
       "url": "https://matroluxe.ua/ua/lacoda",
       "category": "—",
@@ -5880,12 +5829,12 @@
     {
       "name": "Матрац Like/Лайк",
       "url": "https://matroluxe.ua/ua/like",
-      "category": "HoReCa",
+      "category": "Текстиль та аксесуари",
       "issue": "title_long",
       "detail": "88 символів — обріжеться у видачі"
     },
     {
-      "name": "Матрац Like/Лайк коробці",
+      "name": "Матрац Like/Лайк в коробці",
       "url": "https://matroluxe.ua/ua/like-v-korobke",
       "category": "HoReCa",
       "issue": "title_long",
@@ -5964,7 +5913,7 @@
     {
       "name": "Матрац Amore/Амор",
       "url": "https://matroluxe.ua/ua/matras-amor",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "88 символів — обріжеться у видачі"
     },
@@ -5985,7 +5934,7 @@
     {
       "name": "Матрац Arlon/Арлон",
       "url": "https://matroluxe.ua/ua/matras-arlon",
-      "category": "HoReCa",
+      "category": "Текстиль та аксесуари",
       "issue": "title_long",
       "detail": "89 символів — обріжеться у видачі"
     },
@@ -6020,7 +5969,7 @@
     {
       "name": "Матрац Brugge/Брюге",
       "url": "https://matroluxe.ua/ua/matras-brugge",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "90 символів — обріжеться у видачі"
     },
@@ -6032,23 +5981,23 @@
       "detail": "92 символів — обріжеться у видачі"
     },
     {
-      "name": "Матрац Camelia/Камелія двосторінній",
+      "name": "Матрац Camelia/Камелія двосторонній",
       "url": "https://matroluxe.ua/ua/matras-butterfly-camelia-dvustoronniy",
-      "category": "HoReCa",
+      "category": "Текстиль та аксесуари",
       "issue": "title_long",
       "detail": "107 символів — обріжеться у видачі"
     },
     {
       "name": "Матрац Camelia+kokos/Камелія+кокос",
       "url": "https://matroluxe.ua/ua/matras-butterfly-camelia-kokos-dvustoronniy",
-      "category": "HoReCa",
+      "category": "Текстиль та аксесуари",
       "issue": "title_long",
       "detail": "105 символів — обріжеться у видачі"
     },
     {
-      "name": "Матрац Rose/Роуз Двосторінній",
+      "name": "Матрац Rose/Роуз Двосторонній",
       "url": "https://matroluxe.ua/ua/matras-butterfly-rose-dvustoronniy",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "100 символів — обріжеться у видачі"
     },
@@ -6188,14 +6137,14 @@
     {
       "name": "Матрац Gold/Голд",
       "url": "https://matroluxe.ua/ua/matras-gold-yellow",
-      "category": "HoReCa",
+      "category": "Текстиль та аксесуари",
       "issue": "title_long",
       "detail": "88 символів — обріжеться у видачі"
     },
     {
       "name": "Матрац Harmony/Гармонія",
       "url": "https://matroluxe.ua/ua/matras-harmony",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "94 символів — обріжеться у видачі"
     },
@@ -6209,7 +6158,7 @@
     {
       "name": "Матрац Honey/Хані",
       "url": "https://matroluxe.ua/ua/matras-honey-yellow",
-      "category": "HoReCa",
+      "category": "Текстиль та аксесуари",
       "issue": "title_long",
       "detail": "88 символів — обріжеться у видачі"
     },
@@ -6228,16 +6177,16 @@
       "detail": "87 символів — обріжеться у видачі"
     },
     {
-      "name": "Матрац Kozak/Козак",
+      "name": "Матрац Kozak/Козак NEW",
       "url": "https://matroluxe.ua/ua/matras-kozak",
       "category": "HoReCa",
       "issue": "title_long",
       "detail": "89 символів — обріжеться у видачі"
     },
     {
-      "name": "Матрац Kozak Coсos/Козак Кокос",
+      "name": "Матрац Kozak Coсos/Козак Кокос NEW",
       "url": "https://matroluxe.ua/ua/matras-kozak-cosos",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "101 символів — обріжеться у видачі"
     },
@@ -6272,7 +6221,7 @@
     {
       "name": "Матрац Сіу/Siu",
       "url": "https://matroluxe.ua/ua/matras-lacoda-siu",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "85 символів — обріжеться у видачі"
     },
@@ -6293,14 +6242,14 @@
     {
       "name": "Матрац Aura/Аура",
       "url": "https://matroluxe.ua/ua/matras-low-cost-aura",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "87 символів — обріжеться у видачі"
     },
     {
       "name": "Матрац Aura Kokos/Аура Кокос",
       "url": "https://matroluxe.ua/ua/matras-low-cost-aura-kokos",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "99 символів — обріжеться у видачі"
     },
@@ -6342,14 +6291,14 @@
     {
       "name": "Матрац Meditation/Медитація",
       "url": "https://matroluxe.ua/ua/matras-meditation",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "98 символів — обріжеться у видачі"
     },
     {
       "name": "Матрац Melon/Мелон",
       "url": "https://matroluxe.ua/ua/matras-melon-yellow",
-      "category": "HoReCa",
+      "category": "Текстиль та аксесуари",
       "issue": "title_long",
       "detail": "90 символів — обріжеться у видачі"
     },
@@ -6363,7 +6312,7 @@
     {
       "name": "Матрац Морі/Mori",
       "url": "https://matroluxe.ua/ua/matras-mori",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "88 символів — обріжеться у видачі"
     },
@@ -6412,28 +6361,28 @@
     {
       "name": "Матрац Fredo/Фредо",
       "url": "https://matroluxe.ua/ua/matras-raff-fredo",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "89 символів — обріжеться у видачі"
     },
     {
       "name": "Матрац Грог/Grog",
       "url": "https://matroluxe.ua/ua/matras-raff-grog",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "87 символів — обріжеться у видачі"
     },
     {
       "name": "Матрац Лунго/Lungo",
       "url": "https://matroluxe.ua/ua/matras-raff-lungo",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "89 символів — обріжеться у видачі"
     },
     {
       "name": "Матрац Рафф/Raff",
       "url": "https://matroluxe.ua/ua/matras-raff-raff",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "87 символів — обріжеться у видачі"
     },
@@ -6503,7 +6452,7 @@
     {
       "name": "Матрац Sun/Сан",
       "url": "https://matroluxe.ua/ua/matras-sun-yellow",
-      "category": "HoReCa",
+      "category": "Текстиль та аксесуари",
       "issue": "title_long",
       "detail": "85 символів — обріжеться у видачі"
     },
@@ -6522,7 +6471,7 @@
       "detail": "125 символів — обріжеться у видачі"
     },
     {
-      "name": "Матрац топпер Topper-futon 1  cocos/Топер-футон 1 кокос жакард",
+      "name": "Матрац топпер Topper-futon 1 cocos/Топер-футон 1 кокос жакард",
       "url": "https://matroluxe.ua/ua/matras-topper-futon-1-coconut-jacquard",
       "category": "HoReCa",
       "issue": "title_long",
@@ -6545,7 +6494,7 @@
     {
       "name": "Матрац Vise/Візе",
       "url": "https://matroluxe.ua/ua/matras-vise",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "87 символів — обріжеться у видачі"
     },
@@ -6683,6 +6632,13 @@
       "detail": "67 символів — обріжеться у видачі"
     },
     {
+      "name": "Матрац Бордо/Bordo",
+      "url": "https://matroluxe.ua/ua/mattress-bordo",
+      "category": "HoReCa",
+      "issue": "title_long",
+      "detail": "89 символів — обріжеться у видачі"
+    },
+    {
       "name": "Матрац Hot wheels/Хотвілс",
       "url": "https://matroluxe.ua/ua/mattress-hotwills",
       "category": "HoReCa",
@@ -6692,7 +6648,7 @@
     {
       "name": "Матрац Leeds/Лідс",
       "url": "https://matroluxe.ua/ua/mattress-leeds",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "88 символів — обріжеться у видачі"
     },
@@ -6748,14 +6704,14 @@
     {
       "name": "Матрац Monika/Моніка",
       "url": "https://matroluxe.ua/ua/mattress-the-home-monika",
-      "category": "HoReCa",
+      "category": "Текстиль та аксесуари",
       "issue": "title_long",
       "detail": "92 символів — обріжеться у видачі"
     },
     {
       "name": "Матрац The Home Tiffany/Тіфані",
       "url": "https://matroluxe.ua/ua/mattress-the-home-tiffany",
-      "category": "HoReCa",
+      "category": "Текстиль та аксесуари",
       "issue": "title_long",
       "detail": "102 символів — обріжеться у видачі"
     },
@@ -7838,6 +7794,13 @@
       "detail": "89 символів — обріжеться у видачі"
     },
     {
+      "name": "Квартальна акція на корпусні меблі",
+      "url": "https://matroluxe.ua/ua/quarterly-promotion",
+      "category": "—",
+      "issue": "desc_long",
+      "detail": "180 символів — обріжеться у видачі"
+    },
+    {
       "name": "Розкладні дивани для офісу",
       "url": "https://matroluxe.ua/ua/raskladnye-divany-office",
       "category": "М'які",
@@ -8099,21 +8062,21 @@
     {
       "name": "Шафа розпашна 1000 2-дв. Noir/Нуар",
       "url": "https://matroluxe.ua/ua/shafa-noir-1000",
-      "category": "Корпусні меблі",
+      "category": "HoReCa",
       "issue": "title_long",
       "detail": "106 символів — обріжеться у видачі"
     },
     {
       "name": "Шафа розпашна 1500 3-дв. Noir/Нуар",
       "url": "https://matroluxe.ua/ua/shafa-noir-1500",
-      "category": "Корпусні меблі",
+      "category": "HoReCa",
       "issue": "title_long",
       "detail": "106 символів — обріжеться у видачі"
     },
     {
       "name": "Шкаф распашной 2000 4-дв. Noir/Нуар",
       "url": "https://matroluxe.ua/ua/shafa-noir-2000",
-      "category": "Корпусні меблі",
+      "category": "HoReCa",
       "issue": "title_long",
       "detail": "107 символів — обріжеться у видачі"
     },
@@ -8799,7 +8762,7 @@
     {
       "name": "Матрац Sofia new Light/Софія нью Лайт",
       "url": "https://matroluxe.ua/ua/sofia-new-light",
-      "category": "HoReCa",
+      "category": "Матраци",
       "issue": "title_long",
       "detail": "108 символів — обріжеться у видачі"
     },
