@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-02 01:27",
+  "generated_at": "2026-12-03 06:28",
   "source": "Meta Marketing API",
   "account": "Plume 2",
   "account_id": "act_2264640017711817",
   "token_type": "USER",
   "token_expires_at": "2027-01-22",
-  "period": "2026-10-09 — 2026-12-01",
+  "period": "2026-10-09 — 2026-12-02",
   "currency": "грн",
   "currency_code": "UAH",
   "daily": [
@@ -1168,9 +1168,20 @@
       "date": "2026-12-01",
       "campaign": "DDA | дірект | 18.11.26",
       "goal": "Переписки",
-      "spend": 335.28,
+      "spend": 335.31,
       "leads": 3,
-      "cost_per_lead": 111.76,
+      "cost_per_lead": 111.77,
+      "status": "ACTIVE",
+      "daily_budget": 0,
+      "budget_type": ""
+    },
+    {
+      "date": "2026-12-02",
+      "campaign": "DDA | дірект | 18.11.26",
+      "goal": "Переписки",
+      "spend": 341.41,
+      "leads": 5,
+      "cost_per_lead": 68.28,
       "status": "ACTIVE",
       "daily_budget": 0,
       "budget_type": ""
@@ -1185,7 +1196,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.33,
-      "image": "images/e8c69d9e7b21f75e.png"
+      "image": "images/30b0fa08e269023e.png"
     },
     {
       "banner": "к2",
@@ -1195,7 +1206,7 @@
       "leads": 1,
       "cost_per_lead": 363.42,
       "ctr": 3.62,
-      "image": "images/85b6c35f6ab0e844.png"
+      "image": "images/de10dde9e753d5fc.png"
     },
     {
       "banner": "к3",
@@ -1205,7 +1216,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.17,
-      "image": "images/56321dbb5146ae2e.png"
+      "image": "images/cbe4cccc8141ff2e.png"
     },
     {
       "banner": "к4",
@@ -1215,7 +1226,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 5.38,
-      "image": "images/73350a3a3edf44d4.png"
+      "image": "images/628c3889be11f1f3.png"
     },
     {
       "banner": "к5",
@@ -1225,7 +1236,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 5.08,
-      "image": "images/0ff9381b13209397.png"
+      "image": "images/80f2cf96b72f7b5a.png"
     },
     {
       "banner": "к6",
@@ -1235,7 +1246,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.11,
-      "image": "images/80b45cbd7651b86f.png"
+      "image": "images/b02e4174a89c29e0.png"
     },
     {
       "banner": "к7",
@@ -1245,7 +1256,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 5.84,
-      "image": "images/46701bcae26b66bd.png"
+      "image": "images/30739c2175a1eab7.png"
     },
     {
       "banner": "к8",
@@ -1255,7 +1266,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 5.47,
-      "image": "images/591a0970ab0ac7c5.png"
+      "image": "images/93f50eb91a4dddf4.png"
     },
     {
       "banner": "к9",
@@ -1265,7 +1276,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 4.55,
-      "image": "images/86c6d1683c4f3ba9.png"
+      "image": "images/8f6712bdce268514.png"
     },
     {
       "banner": "к10",
@@ -1275,7 +1286,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 5.19,
-      "image": "images/c51241aab4773a32.png"
+      "image": "images/eb2ffc2b7a488524.png"
     },
     {
       "banner": "к11",
@@ -1285,7 +1296,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 0.0,
-      "image": "images/3b83f1c2546d8b4b.png"
+      "image": "images/66d94157f38c2dff.png"
     },
     {
       "banner": "к12",
@@ -1295,7 +1306,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 7.14,
-      "image": "images/2ef5710d575cfddf.png"
+      "image": "images/a7fa0895155d337f.png"
     },
     {
       "banner": "к13",
@@ -1305,7 +1316,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 0.0,
-      "image": "images/159c6bd4a426c809.png"
+      "image": "images/bfba1832d7251bb3.png"
     },
     {
       "banner": "к14",
@@ -1315,7 +1326,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 5.88,
-      "image": "images/ed051374343c9ba2.png"
+      "image": "images/1df581699bc71faf.png"
     },
     {
       "banner": "к15",
@@ -1325,7 +1336,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.73,
-      "image": "images/47db7b8007085737.png"
+      "image": "images/524f546cb8b44f9c.png"
     },
     {
       "banner": "к16",
@@ -1335,7 +1346,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.31,
-      "image": "images/8f0d95c0f253aa00.png"
+      "image": "images/a3d642c8ece3d69c.png"
     },
     {
       "banner": "к17",
@@ -1345,7 +1356,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 28.57,
-      "image": "images/fbda6691bfe8ea5c.png"
+      "image": "images/07b6d3e00be4da2e.png"
     },
     {
       "banner": "elegant_50_v2",
@@ -1355,7 +1366,7 @@
       "leads": 3,
       "cost_per_lead": 179.09,
       "ctr": 2.87,
-      "image": "images/c569ba3d3d5ea823.png"
+      "image": "images/d164633948e870ac.png"
     },
     {
       "banner": "elegant_50_v4",
@@ -1365,7 +1376,7 @@
       "leads": 19,
       "cost_per_lead": 111.95,
       "ctr": 3.15,
-      "image": "images/a0bacd75082ed3b3.png"
+      "image": "images/006c19e219990d33.png"
     },
     {
       "banner": "elegant_3500_video",
@@ -1375,7 +1386,7 @@
       "leads": 1,
       "cost_per_lead": 276.14,
       "ctr": 2.13,
-      "image": "images/9a8ade07bbc15646.jpg"
+      "image": "images/ec1ae74cc9a9a423.jpg"
     },
     {
       "banner": "elegant_50",
@@ -1385,7 +1396,7 @@
       "leads": 4,
       "cost_per_lead": 164.35,
       "ctr": 0.95,
-      "image": "images/5747c561bf3f4f51.png"
+      "image": "images/9680d9f08b9e6551.png"
     },
     {
       "banner": "elegant_50_v3",
@@ -1395,7 +1406,7 @@
       "leads": 3,
       "cost_per_lead": 202.31,
       "ctr": 2.14,
-      "image": "images/8afa0478ccc2dca3.png"
+      "image": "images/0e95ac7468c9d66c.png"
     },
     {
       "banner": "elegant_50_video",
@@ -1405,7 +1416,7 @@
       "leads": 59,
       "cost_per_lead": 87.95,
       "ctr": 3.14,
-      "image": "images/3d44873917c6fa9e.jpg"
+      "image": "images/301942158c53fe87.jpg"
     },
     {
       "banner": "elegant_white_dark_1-3500",
@@ -1415,7 +1426,7 @@
       "leads": 6,
       "cost_per_lead": 130.33,
       "ctr": 2.27,
-      "image": "images/7e51bd8ffeacb669.png"
+      "image": "images/7f6d31dc446e89d9.png"
     },
     {
       "banner": "к14",
@@ -1425,7 +1436,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.6,
-      "image": "images/ed051374343c9ba2.png"
+      "image": "images/1df581699bc71faf.png"
     },
     {
       "banner": "к13",
@@ -1435,7 +1446,7 @@
       "leads": 1,
       "cost_per_lead": 883.14,
       "ctr": 3.27,
-      "image": "images/159c6bd4a426c809.png"
+      "image": "images/bfba1832d7251bb3.png"
     },
     {
       "banner": "к12",
@@ -1445,7 +1456,7 @@
       "leads": 1,
       "cost_per_lead": 242.02,
       "ctr": 5.71,
-      "image": "images/2ef5710d575cfddf.png"
+      "image": "images/a7fa0895155d337f.png"
     },
     {
       "banner": "к11",
@@ -1455,7 +1466,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.14,
-      "image": "images/3b83f1c2546d8b4b.png"
+      "image": "images/66d94157f38c2dff.png"
     },
     {
       "banner": "к8",
@@ -1465,7 +1476,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.76,
-      "image": "images/591a0970ab0ac7c5.png"
+      "image": "images/93f50eb91a4dddf4.png"
     },
     {
       "banner": "к3",
@@ -1475,7 +1486,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.45,
-      "image": "images/56321dbb5146ae2e.png"
+      "image": "images/cbe4cccc8141ff2e.png"
     },
     {
       "banner": "к15",
@@ -1485,7 +1496,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.79,
-      "image": "images/47db7b8007085737.png"
+      "image": "images/524f546cb8b44f9c.png"
     },
     {
       "banner": "к4",
@@ -1495,7 +1506,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.66,
-      "image": "images/73350a3a3edf44d4.png"
+      "image": "images/628c3889be11f1f3.png"
     },
     {
       "banner": "к2",
@@ -1505,7 +1516,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 4.08,
-      "image": "images/85b6c35f6ab0e844.png"
+      "image": "images/de10dde9e753d5fc.png"
     },
     {
       "banner": "к17",
@@ -1515,7 +1526,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.49,
-      "image": "images/fbda6691bfe8ea5c.png"
+      "image": "images/07b6d3e00be4da2e.png"
     },
     {
       "banner": "к9",
@@ -1525,7 +1536,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.89,
-      "image": "images/86c6d1683c4f3ba9.png"
+      "image": "images/8f6712bdce268514.png"
     },
     {
       "banner": "к16",
@@ -1535,7 +1546,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.59,
-      "image": "images/8f0d95c0f253aa00.png"
+      "image": "images/a3d642c8ece3d69c.png"
     },
     {
       "banner": "к10",
@@ -1545,7 +1556,7 @@
       "leads": 1,
       "cost_per_lead": 638.19,
       "ctr": 4.76,
-      "image": "images/c51241aab4773a32.png"
+      "image": "images/eb2ffc2b7a488524.png"
     },
     {
       "banner": "к7",
@@ -1555,7 +1566,7 @@
       "leads": 1,
       "cost_per_lead": 1010.72,
       "ctr": 2.66,
-      "image": "images/46701bcae26b66bd.png"
+      "image": "images/30739c2175a1eab7.png"
     },
     {
       "banner": "к6",
@@ -1565,7 +1576,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.92,
-      "image": "images/80b45cbd7651b86f.png"
+      "image": "images/b02e4174a89c29e0.png"
     },
     {
       "banner": "к5",
@@ -1575,7 +1586,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.89,
-      "image": "images/0ff9381b13209397.png"
+      "image": "images/80f2cf96b72f7b5a.png"
     },
     {
       "banner": "к1",
@@ -1585,7 +1596,7 @@
       "leads": 1,
       "cost_per_lead": 394.57,
       "ctr": 3.01,
-      "image": "images/e8c69d9e7b21f75e.png"
+      "image": "images/30b0fa08e269023e.png"
     },
     {
       "banner": "мк",
@@ -1595,7 +1606,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 9.09,
-      "image": "images/9432d8b28fb25704.png"
+      "image": "images/9ab26e03a9e8d075.png"
     },
     {
       "banner": "мк 2",
@@ -1605,7 +1616,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.33,
-      "image": "images/94420396b9c636fc.png"
+      "image": "images/57051048e9f5b4bf.png"
     },
     {
       "banner": "мк 3",
@@ -1615,7 +1626,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.72,
-      "image": "images/d6023efed89177bf.png"
+      "image": "images/8830d0db3c462ce6.png"
     },
     {
       "banner": "мк 4",
@@ -1625,7 +1636,7 @@
       "leads": 1,
       "cost_per_lead": 1622.99,
       "ctr": 3.34,
-      "image": "images/7519ae8d2fa96467.png"
+      "image": "images/13aad26a19b5c3c6.png"
     },
     {
       "banner": "мк 5",
@@ -1635,7 +1646,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.4,
-      "image": "images/4321345199d53a5a.png"
+      "image": "images/63136c91c62ba94b.png"
     },
     {
       "banner": "мк 6",
@@ -1645,7 +1656,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.2,
-      "image": "images/34ab6fe52cd3c41d.png"
+      "image": "images/22d83fed7be3c6f4.png"
     },
     {
       "banner": "мк 3",
@@ -1655,7 +1666,7 @@
       "leads": 1,
       "cost_per_lead": 261.98,
       "ctr": 4.45,
-      "image": "images/d6023efed89177bf.png"
+      "image": "images/8830d0db3c462ce6.png"
     },
     {
       "banner": "мк 5",
@@ -1665,7 +1676,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.36,
-      "image": "images/4321345199d53a5a.png"
+      "image": "images/63136c91c62ba94b.png"
     },
     {
       "banner": "мк",
@@ -1675,7 +1686,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 4.26,
-      "image": "images/9432d8b28fb25704.png"
+      "image": "images/9ab26e03a9e8d075.png"
     },
     {
       "banner": "мк 2",
@@ -1685,7 +1696,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 15.0,
-      "image": "images/94420396b9c636fc.png"
+      "image": "images/57051048e9f5b4bf.png"
     },
     {
       "banner": "мк 6",
@@ -1695,7 +1706,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 1.22,
-      "image": "images/34ab6fe52cd3c41d.png"
+      "image": "images/22d83fed7be3c6f4.png"
     },
     {
       "banner": "мк 4",
@@ -1705,7 +1716,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.85,
-      "image": "images/7519ae8d2fa96467.png"
+      "image": "images/13aad26a19b5c3c6.png"
     },
     {
       "banner": "мк 5",
@@ -1715,7 +1726,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 5.14,
-      "image": "images/4321345199d53a5a.png"
+      "image": "images/63136c91c62ba94b.png"
     },
     {
       "banner": "мк",
@@ -1725,7 +1736,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 1.52,
-      "image": "images/9432d8b28fb25704.png"
+      "image": "images/9ab26e03a9e8d075.png"
     },
     {
       "banner": "мк 6",
@@ -1735,7 +1746,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.59,
-      "image": "images/34ab6fe52cd3c41d.png"
+      "image": "images/22d83fed7be3c6f4.png"
     },
     {
       "banner": "мк 2",
@@ -1745,7 +1756,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.23,
-      "image": "images/94420396b9c636fc.png"
+      "image": "images/57051048e9f5b4bf.png"
     },
     {
       "banner": "мк 3",
@@ -1755,7 +1766,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.79,
-      "image": "images/d6023efed89177bf.png"
+      "image": "images/8830d0db3c462ce6.png"
     },
     {
       "banner": "мк 4",
@@ -1765,7 +1776,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.43,
-      "image": "images/7519ae8d2fa96467.png"
+      "image": "images/13aad26a19b5c3c6.png"
     },
     {
       "banner": "к12",
@@ -1775,7 +1786,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 4.69,
-      "image": "images/2ef5710d575cfddf.png"
+      "image": "images/a7fa0895155d337f.png"
     },
     {
       "banner": "к15",
@@ -1785,7 +1796,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.67,
-      "image": "images/47db7b8007085737.png"
+      "image": "images/524f546cb8b44f9c.png"
     },
     {
       "banner": "к4",
@@ -1795,7 +1806,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 6.19,
-      "image": "images/73350a3a3edf44d4.png"
+      "image": "images/628c3889be11f1f3.png"
     },
     {
       "banner": "к17",
@@ -1805,7 +1816,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 0.0,
-      "image": "images/fbda6691bfe8ea5c.png"
+      "image": "images/07b6d3e00be4da2e.png"
     },
     {
       "banner": "к10",
@@ -1815,7 +1826,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 5.62,
-      "image": "images/c51241aab4773a32.png"
+      "image": "images/eb2ffc2b7a488524.png"
     },
     {
       "banner": "к5",
@@ -1825,7 +1836,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.61,
-      "image": "images/0ff9381b13209397.png"
+      "image": "images/80f2cf96b72f7b5a.png"
     },
     {
       "banner": "к1",
@@ -1835,7 +1846,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.89,
-      "image": "images/e8c69d9e7b21f75e.png"
+      "image": "images/30b0fa08e269023e.png"
     },
     {
       "banner": "к14",
@@ -1845,7 +1856,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 1.53,
-      "image": "images/ed051374343c9ba2.png"
+      "image": "images/1df581699bc71faf.png"
     },
     {
       "banner": "к16",
@@ -1855,7 +1866,7 @@
       "leads": 1,
       "cost_per_lead": 108.58,
       "ctr": 4.48,
-      "image": "images/8f0d95c0f253aa00.png"
+      "image": "images/a3d642c8ece3d69c.png"
     },
     {
       "banner": "к13",
@@ -1865,7 +1876,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 4.17,
-      "image": "images/159c6bd4a426c809.png"
+      "image": "images/bfba1832d7251bb3.png"
     },
     {
       "banner": "к11",
@@ -1875,7 +1886,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.97,
-      "image": "images/3b83f1c2546d8b4b.png"
+      "image": "images/66d94157f38c2dff.png"
     },
     {
       "banner": "к8",
@@ -1885,7 +1896,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.55,
-      "image": "images/591a0970ab0ac7c5.png"
+      "image": "images/93f50eb91a4dddf4.png"
     },
     {
       "banner": "к3",
@@ -1895,7 +1906,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.98,
-      "image": "images/56321dbb5146ae2e.png"
+      "image": "images/cbe4cccc8141ff2e.png"
     },
     {
       "banner": "к2",
@@ -1905,7 +1916,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.59,
-      "image": "images/85b6c35f6ab0e844.png"
+      "image": "images/de10dde9e753d5fc.png"
     },
     {
       "banner": "к9",
@@ -1915,7 +1926,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 0.0,
-      "image": "images/86c6d1683c4f3ba9.png"
+      "image": "images/8f6712bdce268514.png"
     },
     {
       "banner": "к7",
@@ -1925,7 +1936,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 3.26,
-      "image": "images/46701bcae26b66bd.png"
+      "image": "images/30739c2175a1eab7.png"
     },
     {
       "banner": "к6",
@@ -1935,7 +1946,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 8.45,
-      "image": "images/80b45cbd7651b86f.png"
+      "image": "images/b02e4174a89c29e0.png"
     },
     {
       "banner": "leo",
@@ -1945,7 +1956,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 1.72,
-      "image": "images/0b8f86c7d8443116.png"
+      "image": "images/02f58d7f1f4d19fe.png"
     },
     {
       "banner": "leo 2",
@@ -1955,7 +1966,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 1.27,
-      "image": "images/a9a95a46ee1dcae0.png"
+      "image": "images/3f3cbdcbdd3b26db.png"
     },
     {
       "banner": "leo 3",
@@ -1965,7 +1976,7 @@
       "leads": 1,
       "cost_per_lead": 531.61,
       "ctr": 1.64,
-      "image": "images/a05c820a5a24e97c.png"
+      "image": "images/9e3fe001072b1e0e.png"
     },
     {
       "banner": "leo 4",
@@ -1975,7 +1986,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 1.27,
-      "image": "images/99c5c14709af748b.png"
+      "image": "images/44ff3615df159f00.png"
     },
     {
       "banner": "leokokos",
@@ -1985,7 +1996,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.0,
-      "image": "images/fc126fbdc3701bd9.png"
+      "image": "images/2e220ca68fa120a6.png"
     },
     {
       "banner": "leokokos 2",
@@ -1995,7 +2006,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 4.76,
-      "image": "images/b70b19fb58c67e18.png"
+      "image": "images/bec79939e1bab936.png"
     },
     {
       "banner": "leokokos 3",
@@ -2005,7 +2016,7 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 2.03,
-      "image": "images/7c8fcc1a0da8e932.png"
+      "image": "images/2f2e28eb97744216.png"
     },
     {
       "banner": "leokokos 4",
@@ -2015,17 +2026,17 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 0.0,
-      "image": "images/399fada9bdd13867.png"
+      "image": "images/58ef9ea13a03f01a.png"
     },
     {
       "banner": "elegant_50_v4",
       "campaign": "DDA | дірект | 18.11.26",
       "goal": "Переписки",
-      "spend": 3742.15,
-      "leads": 59,
-      "cost_per_lead": 63.43,
-      "ctr": 3.62,
-      "image": "images/a0bacd75082ed3b3.png"
+      "spend": 4009.41,
+      "leads": 64,
+      "cost_per_lead": 62.65,
+      "ctr": 3.68,
+      "image": "images/006c19e219990d33.png"
     },
     {
       "banner": "elegant_3500_video",
@@ -2035,57 +2046,57 @@
       "leads": 0,
       "cost_per_lead": 0,
       "ctr": 1.14,
-      "image": "images/9a8ade07bbc15646.jpg"
+      "image": "images/ec1ae74cc9a9a423.jpg"
     },
     {
       "banner": "elegant_50",
       "campaign": "DDA | дірект | 18.11.26",
       "goal": "Переписки",
-      "spend": 31.74,
+      "spend": 37.11,
       "leads": 1,
-      "cost_per_lead": 31.74,
-      "ctr": 1.83,
-      "image": "images/5747c561bf3f4f51.png"
+      "cost_per_lead": 37.11,
+      "ctr": 2.33,
+      "image": "images/9680d9f08b9e6551.png"
     },
     {
       "banner": "elegant_white_dark_1-3500",
       "campaign": "DDA | дірект | 18.11.26",
       "goal": "Переписки",
-      "spend": 211.52,
+      "spend": 222.25,
       "leads": 3,
-      "cost_per_lead": 70.51,
-      "ctr": 2.29,
-      "image": "images/7e51bd8ffeacb669.png"
+      "cost_per_lead": 74.08,
+      "ctr": 2.12,
+      "image": "images/7f6d31dc446e89d9.png"
     },
     {
       "banner": "elegant_50_video",
       "campaign": "DDA | дірект | 18.11.26",
       "goal": "Переписки",
-      "spend": 740.85,
+      "spend": 790.78,
       "leads": 4,
-      "cost_per_lead": 185.21,
-      "ctr": 2.9,
-      "image": "images/3d44873917c6fa9e.jpg"
+      "cost_per_lead": 197.69,
+      "ctr": 2.72,
+      "image": "images/301942158c53fe87.jpg"
     },
     {
       "banner": "elegant_50_v2",
       "campaign": "DDA | дірект | 18.11.26",
       "goal": "Переписки",
-      "spend": 88.91,
+      "spend": 95.25,
       "leads": 1,
-      "cost_per_lead": 88.91,
-      "ctr": 3.03,
-      "image": "images/c569ba3d3d5ea823.png"
+      "cost_per_lead": 95.25,
+      "ctr": 2.85,
+      "image": "images/d164633948e870ac.png"
     },
     {
       "banner": "elegant_50_v3",
       "campaign": "DDA | дірект | 18.11.26",
       "goal": "Переписки",
-      "spend": 77.56,
+      "spend": 79.37,
       "leads": 0,
       "cost_per_lead": 0,
-      "ctr": 2.17,
-      "image": "images/8afa0478ccc2dca3.png"
+      "ctr": 2.13,
+      "image": "images/0e95ac7468c9d66c.png"
     }
   ]
 }
