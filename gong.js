@@ -665,7 +665,9 @@
     style.textContent = CSS;
     document.head.appendChild(style);
 
-    var bar = document.querySelector('.kpi-bar');
+    // Сторінка може попросити не малювати анімоване вікно: тоді лишається
+    // лише маленька кнопка звуку, а гонг і сповіщення працюють як раніше.
+    var bar = window.GONG_NO_PANEL ? null : document.querySelector('.kpi-bar');
     var btn = bar ? buildPanel(bar) : buildMini();
 
     btn.addEventListener('click', function () { setSound(!on, true); });

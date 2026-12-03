@@ -777,6 +777,8 @@ const KPI_START = (() => {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 })();
 let CRM_RAW=null, KPI_FROM=KPI_START, KPI_TO=KPI_START;
+// Останній непорожній зріз по кожному періоду — підстраховка на час збору.
+const KPI_LAST = {};
 let RING_RAW=null;   // дзвінки потрібні таблиці магазину (колонка «Дзвінки»)
 
 // Методика та сама, що на сторінці CRM: відмови, помилкові й рекламації
@@ -809,7 +811,25 @@ function renderKpi(){
     nDeals++;
     turnover += turnoverById[d.id] || 0;
   });
-  const nLeads=(CRM_RAW.leads||[]).filter(inRange).length;
+  let nLeads=(CRM_RAW.leads||[]).filter(inRange).length;
+
+  // Захист від нулів у момент збору.
+  //
+  // Збір переписує bitrix_data.json цілком. Якщо новий зріз каже «нуль угод»
+  // там, де хвилину тому їх було більше, це майже завжди недозібрані дані, а
+  // не реальний провал дня. Показувати в такий момент нуль — гірше, ніж
+  // показати попередню цифру: нуль на головній читається як «сьогодні не
+  // продали нічого», і саме так його й розуміють.
+  const kpiKey = (KPI_FROM||'') + '|' + (KPI_TO||'');
+  const kpiPrev = KPI_LAST[kpiKey];
+  let kpiKept = false;
+  if(kpiPrev && nDeals === 0 && turnover === 0 && kpiPrev.deals > 0){
+    nDeals = kpiPrev.deals; turnover = kpiPrev.turnover;
+    nLeads = Math.max(nLeads, kpiPrev.leads);
+    kpiKept = true;
+  } else {
+    KPI_LAST[kpiKey] = {deals: nDeals, turnover: turnover, leads: nLeads};
+  }
 
   document.getElementById('kpi-turnover').innerHTML = fmt(turnover)+'<span class="cur">₴</span>';
   renderDayFlag(turnover);
@@ -842,8 +862,9 @@ function renderKpi(){
     + (nRejected ? ` (${fmt(nRejected)})` : '')
     + (stamp ? ` · зріз ${stamp}` : '')
     + (stale ? (time ? ` · день ще не закритий, дані станом на ${time}`
-                     : ' · день ще не закритий') : '');
-  note.style.color = stale ? 'var(--warning)' : '';
+                     : ' · день ще не закритий') : '')
+    + (kpiKept ? ' · показано попередній зріз, нові дані ще збираються' : '');
+  note.style.color = (stale || kpiKept) ? 'var(--warning)' : '';
 
   kpiSyncStepper();
 }
@@ -1218,6 +1239,7 @@ loadAudit();
 <script src="kpi-trend.js?v=3"></script>
 
 <script src="history-months.js?v=2"></script>
+<script>window.GONG_NO_PANEL = true;</script>
 <script src="gong.js?v=2"></script>
 </body>
 </html>
