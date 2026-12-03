@@ -92,6 +92,27 @@
   })();
   function chanOf(id) { return MCH_BY_SRC[id == null ? '' : id] || 'other'; }
 
+  // ── другий розріз: сайт ────────────────────────────────────────────────
+  // Канал каже, ЯК клієнт звернувся; сайт — КУДИ. Визначаємо так само, як
+  // таблиця магазинів: спершу поле «Додатково про джерело», далі власні
+  // джерела чат-ботів і кошика Simpler. Дзвінки без цих ознак лишаються в
+  // «Іншому»: прив'язати їх до сайту можна лише через Ringostat за номером,
+  // а цих даних тут немає, і вигадувати їх не можна.
+  var SITES = [
+    {k: 'ua',      label: 'Matroluxe UA'},
+    {k: 'com',     label: 'Matroluxe COM'},
+    {k: 'simpler', label: 'Simpler'},
+    {k: 'other',   label: 'Інше'}
+  ];
+  function siteOf(d) {
+    var site = String(d.site || '').toLowerCase();
+    var src = String(d.source_id || '');
+    if (site === 'matroluxe.ua' || src === 'FNB_MUA') return 'ua';
+    if (site === 'matroluxe.com' || src === 'FNB_MCOM') return 'com';
+    if (site.indexOf('simpler') >= 0 || src === 'FNB_SIMPLER' || src === 'UC_8AMYMZ') return 'simpler';
+    return 'other';
+  }
+
   // Назва каналу знадобилась і гонгу на головній. Віддаємо назовні, щоб
   // не заводити четверту копію того самого списку джерел.
   var MCH_LABEL = (function () {
@@ -275,24 +296,33 @@
         acc[c.k] = {label: c.label, leads: 0, good: 0, bad: 0, dup: 0, work: 0,
                     deals: 0, sum: 0, lost: 0};
       });
+      var sacc = {};
+      SITES.forEach(function (c) {
+        sacc[c.k] = {label: c.label, leads: 0, good: 0, bad: 0, dup: 0, work: 0,
+                     deals: 0, sum: 0, lost: 0};
+      });
       // Дублікат — це технічний статус, а не відмова клієнта. Рахуємо
       // окремо й виключаємо зі знаменника якості: той самий клієнт, що
       // звернувся двічі, не робить канал гіршим.
       (CRM_RAW.leads || []).forEach(function (l) {
         if (!inRange(l)) return;
-        var a = acc[chanOf(l.source_id)];
-        a.leads += 1;
-        if (String(l.status_id) === '1') a.dup += 1;
-        else if (l.semantic === 'S') a.good += 1;
-        else if (l.semantic === 'F') a.bad += 1;
-        else a.work += 1;
+        var bump = function (a) {
+          a.leads += 1;
+          if (String(l.status_id) === '1') a.dup += 1;
+          else if (l.semantic === 'S') a.good += 1;
+          else if (l.semantic === 'F') a.bad += 1;
+          else a.work += 1;
+        };
+        bump(acc[chanOf(l.source_id)]);
+        bump(sacc[siteOf(l)]);
       });
       (CRM_RAW.deals || []).forEach(function (d) {
         if (!inRange(d)) return;
-        var a = acc[chanOf(d.source_id)];
-        if (dropped(d)) { a.lost += 1; return; }
-        a.deals += 1;
+        var a = acc[chanOf(d.source_id)], sa = sacc[siteOf(d)];
+        if (dropped(d)) { a.lost += 1; sa.lost += 1; return; }
+        a.deals += 1; sa.deals += 1;
         a.sum += turnoverById[d.id] || 0;
+        sa.sum += turnoverById[d.id] || 0;
       });
 
       // Порожні канали ховаємо, і кожна таблиця вирішує це сама: канал із
@@ -377,6 +407,32 @@
       }
       spec.rows = rows.map(spec.row);
       spec.total = spec.row(tot);
+
+      // Той самий набір цифр, згрупований за сайтом. Сортуємо за тим самим
+      // полем, що й канали, щоб порядок читався однаково.
+      var srows = SITES.map(function (c) { return sacc[c.k]; }).filter(keep);
+      if (srows.length) {
+        var byField = key === 'deals' ? 'sum' : 'leads';
+        srows.sort(function (a, b) { return b[byField] - a[byField]; });
+        var stot = {label: 'Разом', leads: 0, good: 0, bad: 0, dup: 0, work: 0,
+                    deals: 0, sum: 0, lost: 0};
+        srows.forEach(function (a) {
+          ['leads','good','bad','dup','work','deals','sum','lost'].forEach(function (f) {
+            stot[f] += a[f];
+          });
+        });
+        var shead = spec.head.slice();
+        shead[0] = 'Сайт';
+        spec.site = {
+          title: 'За сайтами',
+          head: shead,
+          rows: srows.map(spec.row),
+          total: spec.row(stot),
+          note: 'Сайт визначається за полем «Додатково про джерело» та власними '
+              + 'джерелами чат-ботів. Дзвінки без цієї мітки потрапляють в «Інше».'
+        };
+      }
+
       spec.period = period;
       return spec;
     }
@@ -418,6 +474,7 @@
     + '.kt-break .bh{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap}'
     + '.kt-break .bh h4{font-size:13px;font-weight:600;letter-spacing:-.1px}'
     + '.kt-break .bh .p{font-size:11.5px;color:var(--ink-dim)}'
+    + '.kt-break .bh2{margin-top:22px;padding-top:16px;border-top:1px solid var(--border)}'
     + '.kt-break .wrap{overflow-x:auto}'
     + 'table.kt-tb{width:100%;border-collapse:collapse;font-size:12.5px}'
     + 'table.kt-tb th{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;'
@@ -528,7 +585,21 @@
       + '<span class="p">' + esc(spec.period) + '</span></div>'
       + '<div class="wrap"><table class="kt-tb"><thead><tr>' + head + '</tr></thead>'
       + '<tbody>' + body + sum + '</tbody></table></div>'
-      + (spec.note ? '<div class="bn">' + esc(spec.note) + '</div>' : '');
+      + (spec.note ? '<div class="bn">' + esc(spec.note) + '</div>' : '')
+      + (spec.site ? table2(spec.site) : '');
+  }
+
+  // Друга таблиця того самого розрізу — за сайтами.
+  function table2(t) {
+    var h = t.head.map(function (x) { return '<th>' + esc(x) + '</th>'; }).join('');
+    var b = t.rows.map(function (r) {
+      return '<tr>' + r.map(function (c) { return cell(c, 'td'); }).join('') + '</tr>';
+    }).join('');
+    var s2 = '<tr class="sum">' + t.total.map(function (c) { return cell(c, 'td'); }).join('') + '</tr>';
+    return '<div class="bh bh2"><h4>' + esc(t.title) + '</h4></div>'
+      + '<div class="wrap"><table class="kt-tb"><thead><tr>' + h + '</tr></thead>'
+      + '<tbody>' + b + s2 + '</tbody></table></div>'
+      + (t.note ? '<div class="bn">' + esc(t.note) + '</div>' : '');
   }
 
   function toggle(metric) {
