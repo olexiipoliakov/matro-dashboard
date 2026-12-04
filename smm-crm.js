@@ -114,6 +114,12 @@
         {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(n || 0);
     } catch (e) { return (n || 0).toFixed(2); }
   };
+  var nf1 = function (n) {
+    try {
+      return new Intl.NumberFormat('uk-UA',
+        {minimumFractionDigits: 1, maximumFractionDigits: 1}).format(n || 0);
+    } catch (e) { return (n || 0).toFixed(1); }
+  };
   var pct = function (a, b) { return b ? (a / b * 100) : 0; };
 
   // Відмінок після числа. «2 угод» і «22 кампаній» ріжуть око на сторінці,
@@ -145,6 +151,10 @@
       '#crm-fact .cf-t.lead{border-color:rgba(255,140,66,.3);background:rgba(255,140,66,.06)}',
       '#crm-fact .cf-t.px{border-color:rgba(50,216,255,.26);background:rgba(50,216,255,.05)}',
       '#crm-fact .cf-t.fact{border-color:rgba(39,227,122,.3);background:rgba(39,227,122,.06)}',
+      // Директ — свій колір, щоб його плитки не плутались із конверсійними
+      // при прокрутці: цифри поруч схожі, а змісту в них різний.
+      '#crm-fact .cf-t.dir{border-color:rgba(155,127,232,.32);background:rgba(155,127,232,.07)}',
+      '#crm-fact .cf-t.dir .cf-v{color:#C3B1F5}',
       '#crm-fact .cf-l{font-size:10.5px;text-transform:uppercase;letter-spacing:.9px;',
       '  color:var(--ink-dim);font-weight:600;margin-bottom:8px}',
       '#crm-fact .cf-v{font-size:25px;font-weight:700;letter-spacing:-.6px;line-height:1;',
@@ -162,6 +172,14 @@
       '#crm-fact td.goal{text-align:left;color:var(--ink-soft)}',
       '#crm-fact th.nm,#crm-fact th.goal{text-align:left}',
       '#crm-fact th{cursor:default}',
+      // Колонки-оцінки приглушені навмисно: вони не факт, і виглядати як
+      // факт не повинні.
+      '#crm-fact td.est,#crm-fact tr.est td{color:var(--ink-soft);font-style:italic}',
+      '#crm-fact th.est{color:var(--ink-soft)}',
+      '#crm-fact .cf-cap{display:block;font-weight:400;text-transform:none;',
+      '  letter-spacing:0;font-size:9.5px;color:var(--ink-dim);margin-top:3px;',
+      '  white-space:normal;max-width:120px;margin-left:auto}',
+      '#crm-fact tr.sum td.est{color:var(--ink-soft)}',
       '#crm-fact tr.gap td{color:var(--warning)}',
       '#crm-fact tr.sum td{border-top:1px solid var(--border-strong);font-weight:700}',
       '#crm-fact .cf-bad{color:var(--danger)}',
@@ -187,6 +205,14 @@
       '<h3>Кампанії: витрати проти фактичних угод</h3>' +
       '<div class="cf-wrap"><table id="cf-camp"></table></div>' +
       '<div class="cf-note" id="cf-camp-note"></div>' +
+      '<h3>Відмови по конверсійних кампаніях</h3>' +
+      '<div class="cf-wrap"><table id="cf-rej-st"></table></div>' +
+      '<div class="cf-wrap"><table id="cf-rej"></table></div>' +
+      '<div class="cf-note" id="cf-rej-note"></div>' +
+      '<h3>Директ по кампаніях: факт кабінету й оцінка продажів</h3>' +
+      '<div class="cf-tiles" id="cf-dir-tiles"></div>' +
+      '<div class="cf-wrap"><table id="cf-dir"></table></div>' +
+      '<div class="cf-note" id="cf-dir-note"></div>' +
       '<h3>Ці ж угоди — за точкою входу</h3>' +
       '<div class="cf-wrap"><table id="cf-entry"></table></div>' +
       '<div class="cf-note" id="cf-entry-note"></div>' +
@@ -244,7 +270,7 @@
       // Кампанії на листування й звернення — це саме те, що годує Direct
       // і лід-форми. Їхні витрати тримаємо окремо, щоб було з чим
       // порівняти угоди, які приходять без мітки.
-      if (c.goal === 'Переписки' || c.goal === 'Обращения') out.chatSpend += c.spend || 0;
+      if (c.goal === 'Переписки') out.chatSpend += c.spend || 0;
     });
     if (!CRM) return out;
 
@@ -300,7 +326,12 @@
     // Бітрикса (нижче, offPaid). Решта цілей (ліди, трафік) у порівняння не
     // йде — там вакансії та трафік у магазини, до інтернет-продажів це не
     // має стосунку, але витрати існують, і сховати їх не можна.
-    var GOAL_CHAT = ['Переписки', 'Обращения'];
+    // Тільки «Переписки». Ціль «Обращения» сюди НЕ входить, хоч і схожа за
+    // назвою: такі кампанії — охоплення й запрошення в офлайн-магазини, і
+    // їхній «результат» рахується тисячами взаємодій, а не діалогів. На
+    // вкладці Matro одна така кампанія давала 10 557 «звернень» — якщо
+    // підмішати їх до Директа, і знаменник, і розподіл угод стають вигадкою.
+    var GOAL_CHAT = ['Переписки'];
     out.byGoal = {buy: {spend: 0, leads: 0, deals: 0, turn: 0},
                   chat: {spend: 0, leads: 0, deals: 0, turn: 0},
                   other: {spend: 0, leads: 0, deals: 0, turn: 0}};
@@ -310,6 +341,65 @@
       var g = out.byGoal[k];
       g.spend += b.spend; g.leads += b.leads; g.deals += b.deals; g.turn += b.turn;
     });
+
+    // Відмови саме по конверсійних кампаніях.
+    //
+    // Сенс блоку — не в самому списку причин, а в порівнянні з рештою CRM.
+    // Абсолютна цифра «нет связи — 96» нічого не каже: може, так скрізь.
+    // А от те, що в платного трафіку ця причина зустрічається вдвічі
+    // частіше за середню, — це вже привід щось робити.
+    var buySet = {};
+    Object.keys(byCamp).forEach(function (k) {
+      if (byCamp[k].goal === 'Покупки') buySet[k] = true;
+    });
+    var convLeads = leads.filter(function (l) {
+      return !!buySet[normCamp(l.utm_campaign)];
+    });
+    var stNames = (CRM.meta && CRM.meta.lead_statuses) || {};
+    var stCnt = {};
+    convLeads.forEach(function (l) {
+      var k = l.status_id == null ? '' : l.status_id;
+      stCnt[k] = (stCnt[k] || 0) + 1;
+    });
+    out.rejTotal = convLeads.length;
+    out.rejStatus = Object.keys(stCnt).map(function (k) {
+      return {id: k, label: stNames[k] || k || '(без статусу)', n: stCnt[k]};
+    }).sort(function (a, b) { return b.n - a.n; });
+
+    var reasonOf = function (l) { return (l.reject_reason_name || '').trim(); };
+    var cr = {}, crN = 0;
+    convLeads.forEach(function (l) {
+      var r = reasonOf(l); if (!r) return;
+      cr[r] = (cr[r] || 0) + 1; crN++;
+    });
+    // Фон для порівняння — усі ліди того самого періоду, щоб сезон і акції
+    // впливали на обидві колонки однаково.
+    var br = {}, brN = 0;
+    leads.forEach(function (l) {
+      var r = reasonOf(l); if (!r) return;
+      br[r] = (br[r] || 0) + 1; brN++;
+    });
+    out.rejWith = crN;
+    out.rejBaseN = brN;
+    var all = Object.keys(cr).map(function (r) {
+      var mine = pct(cr[r], crN), base = pct(br[r] || 0, brN);
+      return {label: r, n: cr[r], share: mine, base: base,
+              // Відхилення на двох лідах — не сигнал, а шум: один запис
+              // легко дає «÷16». Рахуємо його лише там, де є на чому.
+              ratio: (base && cr[r] >= 5) ? mine / base : null};
+    }).sort(function (a, b) { return b.n - a.n; });
+    var head = all.filter(function (r) { return r.n >= 3; });
+    var tail = all.filter(function (r) { return r.n < 3; });
+    if (tail.length) {
+      head.push({
+        label: 'Інші причини — ' + tail.length + ' ' +
+               plural(tail.length, 'вид', 'види', 'видів') + ' по одному-два ліди',
+        n: tail.reduce(function (a, r) { return a + r.n; }, 0),
+        share: tail.reduce(function (a, r) { return a + r.share; }, 0),
+        base: tail.reduce(function (a, r) { return a + r.base; }, 0),
+        ratio: null, faint: true});
+    }
+    out.rejRows = head;
 
     // Ті самі угоди, але розкладені за точкою входу. Питання «а дзвінки й
     // чати ти врахував» має мати відповідь на екрані, а не на словах:
@@ -365,6 +455,27 @@
         a.leads += v.leads; a.deals += v.deals; a.turn += v.turn; return a;
       }, {leads: 0, deals: 0, turn: 0});
 
+    // Стеля для цього кабінету.
+    //
+    // Угоди каналу Бітрикс віддає одним списком на всі кабінети, а витрати
+    // ми бачимо лише по відкритій вкладці. Ділити весь канал на витрати
+    // одного кабінету — найгірший вид брехні в дашборді: на вкладці Matro
+    // це давало «2 $ за угоду», бо там на листування йде 152 $ проти 120
+    // тисяч гривень у Plume.
+    //
+    // Межа береться з самих даних: кабінет не міг привести більше заявок,
+    // ніж у ньому було переписок. Якщо переписок менше, ніж лідів у каналі,
+    // кабінету належить щонайбільше їхня частка. Там, де переписок із
+    // запасом (Plume), множник дорівнює одиниці й нічого не змінює.
+    out.chatPx = 0;
+    out.camprows.forEach(function (b) {
+      if (b.goal === 'Переписки') out.chatPx += b.px || 0;
+    });
+    var f = out.offPaid.leads ? Math.min(1, out.chatPx / out.offPaid.leads) : 0;
+    out.dir = {factor: f, capped: f < 0.999,
+               leads: out.offPaid.leads * f, deals: out.offPaid.deals * f,
+               turn: out.offPaid.turn * f};
+
     // ── 3. покриття мітками ──
     // Рахуємо за ВСІМ вікном CRM, а не за вибраним періодом: питання
     // «де губиться мітка» не про тиждень.
@@ -416,11 +527,12 @@
     var cv = document.getElementById('cf-cover'), vn = document.getElementById('cf-cover-note');
     var blank = function (msg, cls) {
       tiles.innerHTML = '<div class="cf-empty ' + (cls || '') + '">' + msg + '</div>';
-      ['cf-roi', 'cf-camp', 'cf-entry', 'cf-off', 'cf-cover'].forEach(function (id) {
+      ['cf-roi', 'cf-camp', 'cf-rej-st', 'cf-rej', 'cf-dir-tiles', 'cf-dir',
+       'cf-entry', 'cf-off', 'cf-cover'].forEach(function (id) {
         var e = document.getElementById(id); if (e) e.innerHTML = '';
       });
-      ['cf-denom', 'cf-roi-note', 'cf-camp-note', 'cf-entry-note', 'cf-off-note',
-       'cf-cover-note']
+      ['cf-denom', 'cf-roi-note', 'cf-camp-note', 'cf-rej-note', 'cf-dir-note',
+       'cf-entry-note', 'cf-off-note', 'cf-cover-note']
         .forEach(function (id) {
           var e = document.getElementById(id); if (e) e.textContent = '';
         });
@@ -501,19 +613,24 @@
     var rn = document.getElementById('cf-roi-note');
     var bg = d.byGoal || {buy: {}, chat: {}, other: {}};
     var opd = d.offPaid || {leads: 0, deals: 0, turn: 0};
+    var dcap = d.dir || {factor: 1, capped: false, leads: opd.leads,
+                         deals: opd.deals, turn: opd.turn};
     var dirs = [
       {label: 'Конверсії — кампанії на сайт',
        hint: 'угоди знайдені за міткою кампанії',
        spend: bg.buy.spend || 0, leads: bg.buy.leads || 0,
        deals: bg.buy.deals || 0, turn: bg.buy.turn || 0, cmp: true},
       {label: 'Директ, Messenger, лід-форми',
-       hint: 'витрати — кампанії на листування, угоди — джерела Бітрикса',
-       spend: bg.chat.spend || 0, leads: opd.leads, deals: opd.deals,
-       turn: opd.turn, cmp: true}
+       hint: dcap.capped
+         ? 'частка каналу за переписками цього кабінету — ' +
+           nf2(dcap.factor * 100) + '%'
+         : 'витрати — кампанії на листування, угоди — джерела Бітрикса',
+       spend: bg.chat.spend || 0, leads: dcap.leads, deals: dcap.deals,
+       turn: dcap.turn, cmp: true, est: dcap.capped}
     ];
     if ((bg.other.spend || 0) > 0) {
-      dirs.push({label: 'Інші цілі — ліди, трафік',
-                 hint: 'вакансії та трафік у магазини, не інтернет-продажі',
+      dirs.push({label: 'Інші цілі — ліди, трафік, охоплення',
+                 hint: 'вакансії та запрошення в офлайн-магазини, не інтернет-продажі',
                  spend: bg.other.spend, leads: bg.other.leads || 0,
                  deals: bg.other.deals || 0, turn: bg.other.turn || 0, cmp: false});
     }
@@ -534,14 +651,18 @@
       var cost = r.deals ? r.spend / r.deals : 0;
       var win = r.cmp && r.deals && r.spend && best !== null &&
                 Math.abs(cost - best) < 0.005;
+      // Рядок, порахований через стелю, — оцінка: дробове число угод тут не
+      // огріх, а чесний знак того, що це розподіл, а не підрахунок.
+      var e = r.est ? ' class="est"' : '';
+      var dnum = r.est ? nf1(r.deals) : nf(r.deals);
       return '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' +
         '<td class="nm">' + esc(r.label) +
         (r.hint ? '<br><span style="color:var(--ink-dim);font-size:11px">' +
                   esc(r.hint) + '</span>' : '') + '</td>' +
         '<td>' + (r.spend ? nf(r.spend) : '—') + '</td>' +
-        '<td>' + (r.leads ? nf(r.leads) : '—') + '</td>' +
-        '<td>' + (r.deals ? '<b>' + nf(r.deals) + '</b>' : '0') + '</td>' +
-        '<td>' + (r.turn ? nf(r.turn) : '—') + '</td>' +
+        '<td' + e + '>' + (r.leads ? nf(r.leads) : '—') + '</td>' +
+        '<td' + e + '>' + (r.deals ? '<b>' + dnum + '</b>' : '0') + '</td>' +
+        '<td' + e + '>' + (r.turn ? nf(r.turn) : '—') + '</td>' +
         '<td' + (win ? ' class="cf-ok"' : '') + '>' +
         (r.deals && r.spend ? '<b>' + nf(cost) + '</b>' : '—') + '</td>' +
         '<td>' + (r.deals ? nf(r.turn / r.deals) : '—') + '</td>' +
@@ -557,6 +678,7 @@
     var rb = dirs.map(function (r) { return rrow(r); }).join('');
     var tot = dirs.reduce(function (a, r) {
       a.spend += r.spend; a.leads += r.leads; a.deals += r.deals; a.turn += r.turn;
+      if (r.est) a.est = true;
       return a;
     }, {spend: 0, leads: 0, deals: 0, turn: 0, label: 'Разом платне', hint: '', cmp: false});
     rb += rrow(tot, 'sum');
@@ -570,7 +692,7 @@
 
     var rnp = [];
     var cb = (bg.buy.deals && bg.buy.spend) ? bg.buy.spend / bg.buy.deals : 0;
-    var cc = (opd.deals && bg.chat.spend) ? bg.chat.spend / opd.deals : 0;
+    var cc = (dcap.deals && bg.chat.spend) ? bg.chat.spend / dcap.deals : 0;
     if (cb && cc) {
       var cheap = cc < cb, ratio = cheap ? cb / cc : cc / cb;
       var share = pct(bg.chat.spend, bg.buy.spend + bg.chat.spend);
@@ -583,9 +705,17 @@
     rnp.push('Знаменники різні й навмисно: у конверсій — витрати кампаній на ' +
       'покупки, у Директа — витрати кампаній на листування. Ділити весь кабінет ' +
       'на один напрям було б неправильно.');
-    rnp.push('<span class="cf-warn">Ціна Директа — нижня межа.</span> Угоди в цьому ' +
-      'рядку Бітрикс віддає одним списком на всі кабінети, а кампанії на листування ' +
-      'крутяться не лише тут. Якщо інші кабінети теж їх ведуть, справжня ціна вища.');
+    if (dcap.capped) {
+      rnp.push('<span class="cf-warn">Рядок Директа — оцінка.</span> Угоди каналу ' +
+        'Бітрикс віддає одним списком на всі кабінети, тому цьому віднесено ' +
+        nf2(dcap.factor * 100) + '% — стільки, скільки дозволяє кількість його ' +
+        'переписок (' + nf(d.chatPx) + ' проти ' + nf(opd.leads) + ' заявок у каналі). ' +
+        'Звідси дробове число угод.');
+    } else {
+      rnp.push('<span class="cf-warn">Ціна Директа — нижня межа.</span> Угоди в цьому ' +
+        'рядку Бітрикс віддає одним списком на всі кабінети, а кампанії на листування ' +
+        'крутяться не лише тут. Якщо інші кабінети теж їх ведуть, справжня ціна вища.');
+    }
     rn.innerHTML = rnp.join('<br>');
 
     // ── таблиця кампаній ──
@@ -633,6 +763,188 @@
       'Direct, і UTM туди не передається. Їхній результат — у таблиці нижче.';
 
     // ── поза кампаніями ──
+    // ── відмови по конверсійних кампаніях ──
+    var rst = document.getElementById('cf-rej-st');
+    var rjt = document.getElementById('cf-rej');
+    var rjn = document.getElementById('cf-rej-note');
+    var rejN = d.rejTotal || 0;
+    if (!rejN) {
+      rst.innerHTML = '<tbody><tr><td class="cf-empty">За цей період лідів із ' +
+        'мітками конверсійних кампаній немає.</td></tr></tbody>';
+      rjt.innerHTML = ''; rjn.textContent = '';
+    } else {
+      var sh = '<thead><tr><th class="nm">Статус ліда</th><th>Лідів</th>' +
+        '<th>Частка</th></tr></thead>';
+      var sb = (d.rejStatus || []).map(function (r) {
+        var good = r.id === 'CONVERTED';
+        var bad = r.id === 'JUNK';
+        return '<tr><td class="nm">' + esc(r.label) + '</td>' +
+          '<td>' + nf(r.n) + '</td>' +
+          '<td class="' + (good ? 'cf-ok' : (bad ? 'cf-bad' : '')) + '">' +
+          nf2(pct(r.n, rejN)) + '%</td></tr>';
+      }).join('');
+      sb += '<tr class="sum"><td class="nm">Разом лідів</td><td>' + nf(rejN) +
+        '</td><td>100,00%</td></tr>';
+      rst.innerHTML = sh + '<tbody>' + sb + '</tbody>';
+
+      var rows = d.rejRows || [];
+      if (!rows.length) {
+        rjt.innerHTML = '<tbody><tr><td class="cf-empty">Причина відмови не ' +
+          'заповнена в жодного ліда за цей період.</td></tr></tbody>';
+      } else {
+        var rh = '<thead><tr><th class="nm">Причина відмови</th><th>Лідів</th>' +
+          '<th>Частка відмов</th><th>У середньому по CRM</th>' +
+          '<th>Відхилення</th></tr></thead>';
+        var rb = rows.map(function (r) {
+          var cls = '', txt = '—';
+          if (r.ratio !== null) {
+            txt = (r.ratio >= 1 ? '×' + nf2(r.ratio) : '÷' + nf2(1 / r.ratio));
+            if (r.ratio >= 1.3) cls = 'cf-bad';
+            else if (r.ratio <= 0.77) cls = 'cf-ok';
+          }
+          return '<tr' + (r.faint ? ' class="est"' : '') + '>' +
+            '<td class="nm">' + esc(r.label) + '</td>' +
+            '<td>' + nf(r.n) + '</td>' +
+            '<td>' + nf2(r.share) + '%</td>' +
+            '<td>' + nf2(r.base) + '%</td>' +
+            '<td class="' + cls + '">' + txt + '</td></tr>';
+        }).join('');
+        rb += '<tr class="sum"><td class="nm">Разом із причиною</td><td>' +
+          nf(d.rejWith) + '</td><td>100,00%</td><td>100,00%</td><td></td></tr>';
+        rjt.innerHTML = rh + '<tbody>' + rb + '</tbody>';
+      }
+
+      var rjp = ['Ліди тих самих кампаній на покупки, що у таблиці вище. ' +
+        'Причину відмови заповнено в <b>' + nf(d.rejWith) + '</b> із <b>' + nf(rejN) +
+        '</b> — решта або ще в роботі, або причину не поставили.'];
+      rjp.push('Колонка «у середньому по CRM» — та сама причина серед <b>усіх</b> ' +
+        'відмов за цей самий період, з усіх каналів. Період один і той самий ' +
+        'навмисно: інакше сезон і акції зсували б порівняння. ' +
+        '<span class="cf-bad">Червоним</span> — причина, яка в платного трафіку ' +
+        'зустрічається помітно частіше за середню, <span class="cf-ok">зеленим</span> — ' +
+        'рідше. Саме червоні рядки й відрізняють рекламний трафік від решти.');
+      rjp.push('Відхилення рахується лише там, де причина трапилась хоча б пʼять ' +
+        'разів: на двох лідах воно показувало б «÷16» і вводило в оману. Рідкісні ' +
+        'причини зведені в останній рядок.');
+      rjn.innerHTML = rjp.join('<br>');
+    }
+
+    // ── Директ по кампаніях ──
+    // Факт тут тільки лівий бік: витрати й переписки, це дані кабінету.
+    // Продажі по кампаніях НЕ існують у природі — заявка з Direct приходить
+    // у Бітрикс без жодного сліду оголошення (перевірено: ні мітки, ні
+    // назви кампанії в картці немає, у полі «назва» лежить імʼя клієнта).
+    // Тому праві три колонки — розподіл угод каналу пропорційно кількості
+    // переписок. Це припущення: вважаємо, що переписка з однієї кампанії
+    // закривається так само часто, як з іншої. Підписано це як оцінка, і
+    // колонки навмисно приглушені, щоб ніхто не прийняв їх за факт.
+    var dt = document.getElementById('cf-dir');
+    var dnote = document.getElementById('cf-dir-note');
+    var dtiles = document.getElementById('cf-dir-tiles');
+    var dirRows = (d.camprows || []).filter(function (b) {
+      return b.goal === 'Переписки' && b.spend > 0;
+    });
+    var pxAll = dirRows.reduce(function (a, b) { return a + (b.px || 0); }, 0);
+    var spAll = dirRows.reduce(function (a, b) { return a + (b.spend || 0); }, 0);
+    var byPx = pxAll > 0;    // якщо переписок нема — ділимо за витратами
+    if (!dirRows.length) {
+      dtiles.innerHTML = '<div class="cf-empty">У цьому кабінеті за вибраний період ' +
+        'немає кампаній із ціллю «Переписки» — рахувати нема чого.</div>';
+      dt.innerHTML = '';
+      dnote.textContent = '';
+    } else {
+      // Той самий ряд плиток, що й угорі, тільки для Директа. Угорі —
+      // конверсії: піксель проти CRM. Тут — переписки проти того ж CRM.
+      var dCost = dcap.deals ? spAll / dcap.deals : 0;
+      var est = dcap.capped ? ' class="est"' : '';
+      var dh2 = '<div class="cf-t dir"><div class="cf-l">Витрати на листування</div>' +
+        '<div class="cf-v">' + nf(spAll) + ' <small>' + esc(C) + '</small></div>' +
+        '<div class="cf-s">' + nf(dirRows.length) + ' ' + wCamp(dirRows.length) +
+        ' · частка кабінету ' + nf2(pct(spAll, d.spend)) + '%</div></div>';
+
+      dh2 += '<div class="cf-t px"><div class="cf-l">Переписок за кабінетом</div>' +
+        '<div class="cf-v">' + nf(pxAll) + '</div>' +
+        '<div class="cf-s">ціна ' + (pxAll ? nf2(spAll / pxAll) : '—') + ' ' + esc(C) +
+        '<br>так рахує кабінет</div></div>';
+
+      dh2 += '<div class="cf-t dir"><div class="cf-l">Угод у CRM із каналу</div>' +
+        '<div class="cf-v"' + est + '>' + (dcap.capped ? nf1(dcap.deals) : nf(dcap.deals)) +
+        ' <small>' + wUgoda(dcap.deals) + '</small></div>' +
+        // Коли спрацювала стеля, кількість лідів тут не показуємо: вона за
+        // побудовою дорівнює кількості переписок, і поруч це читалось би як
+        // «кожна переписка стала заявкою». Вона нею не стала — це межа.
+        '<div class="cf-s">' +
+        (dcap.capped
+          ? '<span style="color:var(--warning)">стеля: ' + nf2(dcap.factor * 100) +
+            '% каналу</span><br>апрув каналу ' + nf2(pct(dcap.deals, dcap.leads)) + '%'
+          : nf(dcap.leads) + ' ' + wLid(dcap.leads) + ' · апрув ' +
+            nf2(pct(dcap.deals, dcap.leads)) + '%') +
+        '<br>чек ' + nf(dcap.deals ? dcap.turn / dcap.deals : 0) + ' ₴</div></div>';
+
+      dh2 += '<div class="cf-t dir"><div class="cf-l">Реальна ціна угоди</div>' +
+        '<div class="cf-v">' + (dCost ? nf2(dCost) : '—') + ' <small>' + esc(C) +
+        '</small></div>' +
+        '<div class="cf-s">витрати на листування ÷ угоди каналу' +
+        (dCost && cb ? '<br><b>у ' + nf2(cb / dCost) + '× ' +
+          (cb > dCost ? 'дешевше' : 'дорожче') + ' за конверсії</b> (' + nf(cb) + ' ' +
+          esc(C) + ')' : '') +
+        (pxAll && dcap.deals ? '<br>' + nf1(pxAll / dcap.deals) +
+          ' переписок на одну угоду' : '') + '</div></div>';
+
+      dh2 += '<div class="cf-t dir"><div class="cf-l">Оборот із цих угод</div>' +
+        '<div class="cf-v"' + est + '>' + nf(dcap.turn) + ' <small>₴</small></div>' +
+        '<div class="cf-s">' + roasHead(C) + ': <b>' + roasCell(dcap.turn, spAll, C) +
+        '</b></div></div>';
+      dtiles.innerHTML = dh2;
+
+      var dh = '<thead><tr><th class="nm">Кампанія</th><th>Витрати, ' + esc(C) + '</th>' +
+        '<th>Переписок</th><th>Ціна переписки</th><th>Частка</th>' +
+        '<th class="est">≈ Угод<br><span class="cf-cap">розподіл, ' +
+        'не підрахунок</span></th>' +
+        '<th class="est">≈ Оборот, ₴</th><th class="est">≈ Ціна угоди</th></tr></thead>';
+      var db = dirRows.map(function (b) {
+        var sh = byPx ? (pxAll ? b.px / pxAll : 0) : (spAll ? b.spend / spAll : 0);
+        var eD = dcap.deals * sh, eT = dcap.turn * sh;
+        return '<tr><td class="nm">' + esc(b.campaign) + '</td>' +
+          '<td>' + nf2(b.spend) + '</td>' +
+          '<td>' + nf(b.px) + '</td>' +
+          '<td>' + (b.px ? nf2(b.spend / b.px) : '—') + '</td>' +
+          '<td>' + nf2(sh * 100) + '%</td>' +
+          '<td class="est">' + nf1(eD) + '</td>' +
+          '<td class="est">' + nf(eT) + '</td>' +
+          '<td class="est">' + (eD >= 0.05 ? nf(b.spend / eD) : '—') + '</td></tr>';
+      }).join('');
+      db += '<tr class="sum"><td class="nm">Разом</td><td>' + nf2(spAll) + '</td>' +
+        '<td>' + nf(pxAll) + '</td>' +
+        '<td>' + (pxAll ? nf2(spAll / pxAll) : '—') + '</td><td>100,00%</td>' +
+        '<td class="est">' + nf1(dcap.deals) + '</td>' +
+        '<td class="est">' + nf(dcap.turn) + '</td>' +
+        '<td class="est">' + (dcap.deals ? nf(spAll / dcap.deals) : '—') + '</td></tr>';
+      dt.innerHTML = dh + '<tbody>' + db + '</tbody>';
+
+      var dnp = ['<b>Ліві чотири колонки — факт кабінету.</b> Праві три зі знаком ≈ — ' +
+        'розподіл ' + nf1(dcap.deals) + ' ' + wUgoda(dcap.deals) + ' каналу по кампаніях ' +
+        (byPx ? 'пропорційно кількості переписок' : 'пропорційно витратам') +
+        '. Це припущення, що переписка з будь-якої кампанії закривається однаково часто.'];
+      if (dcap.capped) {
+        dnp.push('Кабінету віднесено <b>' + nf2(dcap.factor * 100) + '%</b> каналу, ' +
+          'не весь: тут було ' + nf(d.chatPx) + ' переписок проти ' + nf(opd.leads) +
+          ' заявок у каналі, а більше заявок, ніж переписок, кабінет дати не міг. ' +
+          'Решту привели кампанії інших кабінетів.');
+      } else {
+        dnp.push('Переписок у цьому кабінеті (' + nf(d.chatPx) + ') більше, ніж заявок ' +
+          'у каналі (' + nf(opd.leads) + '), тому канал віднесено сюди цілком. Якщо ' +
+          'інші кабінети теж ведуть кампанії на листування, частина цих угод їхня.');
+      }
+      dnp.push('<span class="cf-warn">Факту по кампаніях тут не буде, поки не доробимо ' +
+        'інтеграцію.</span> Заявка з Direct приходить у Бітрикс без жодного сліду ' +
+        'оголошення: ні мітки, ні назви кампанії, а в полі назви ліда лежить імʼя ' +
+        'клієнта — перевірено по всьому вікну CRM. Meta вміє передавати мітку ' +
+        'оголошення в параметрі <code>ref</code> на кнопці «Написати», і вона долітає ' +
+        'у вебхук — але її має зберегти інтеграція Бітрикса.');
+      dnote.innerHTML = dnp.join('<br>');
+    }
+
     // ── точки входу тих самих угод ──
     var et = document.getElementById('cf-entry');
     var en = document.getElementById('cf-entry-note');
