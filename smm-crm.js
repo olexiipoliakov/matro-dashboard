@@ -144,61 +144,91 @@
 
     var st = document.createElement('style');
     st.textContent = [
-      '#crm-fact .cf-tiles{display:grid;gap:12px;margin:0 0 16px;',
+      '.cf-box .cf-tiles{display:grid;gap:12px;margin:0 0 16px;',
       '  grid-template-columns:repeat(auto-fit,minmax(195px,1fr))}',
-      '#crm-fact .cf-t{background:rgba(255,255,255,.03);border:1px solid var(--border);',
+      '.cf-box .cf-t{background:rgba(255,255,255,.03);border:1px solid var(--border);',
       '  border-radius:12px;padding:14px 15px}',
-      '#crm-fact .cf-t.lead{border-color:rgba(255,140,66,.3);background:rgba(255,140,66,.06)}',
-      '#crm-fact .cf-t.px{border-color:rgba(50,216,255,.26);background:rgba(50,216,255,.05)}',
-      '#crm-fact .cf-t.fact{border-color:rgba(39,227,122,.3);background:rgba(39,227,122,.06)}',
+      '.cf-box .cf-t.lead{border-color:rgba(255,140,66,.3);background:rgba(255,140,66,.06)}',
+      '.cf-box .cf-t.px{border-color:rgba(50,216,255,.26);background:rgba(50,216,255,.05)}',
+      '.cf-box .cf-t.fact{border-color:rgba(39,227,122,.3);background:rgba(39,227,122,.06)}',
       // Директ — свій колір, щоб його плитки не плутались із конверсійними
       // при прокрутці: цифри поруч схожі, а змісту в них різний.
-      '#crm-fact .cf-t.dir{border-color:rgba(155,127,232,.32);background:rgba(155,127,232,.07)}',
-      '#crm-fact .cf-t.dir .cf-v{color:#C3B1F5}',
-      '#crm-fact .cf-l{font-size:10.5px;text-transform:uppercase;letter-spacing:.9px;',
+      '.cf-box .cf-t.dir{border-color:rgba(155,127,232,.32);background:rgba(155,127,232,.07)}',
+      '.cf-box .cf-t.dir .cf-v{color:#C3B1F5}',
+      '.cf-box .cf-l{font-size:10.5px;text-transform:uppercase;letter-spacing:.9px;',
       '  color:var(--ink-dim);font-weight:600;margin-bottom:8px}',
-      '#crm-fact .cf-v{font-size:25px;font-weight:700;letter-spacing:-.6px;line-height:1;',
+      '.cf-box .cf-v{font-size:25px;font-weight:700;letter-spacing:-.6px;line-height:1;',
       '  white-space:nowrap}',
-      '#crm-fact .cf-v small{font-size:14px;color:var(--ink-dim);font-weight:400}',
-      '#crm-fact .cf-s{font-size:11.5px;color:var(--ink-soft);margin-top:7px;line-height:1.55}',
-      '#crm-fact .cf-note{font-size:11.5px;color:var(--ink-dim);line-height:1.65;margin:12px 0 0}',
-      '#crm-fact .cf-wrap{overflow-x:auto;margin-top:8px}',
-      '#crm-fact h3{font-size:13px;font-weight:600;color:var(--ink-soft);',
+      '.cf-box .cf-v small{font-size:14px;color:var(--ink-dim);font-weight:400}',
+      '.cf-box .cf-s{font-size:11.5px;color:var(--ink-soft);margin-top:7px;line-height:1.55}',
+      '.cf-box .cf-note{font-size:11.5px;color:var(--ink-dim);line-height:1.65;margin:12px 0 0}',
+      '.cf-box .cf-wrap{overflow-x:auto;margin-top:8px}',
+      '.cf-box h3{font-size:13px;font-weight:600;color:var(--ink-soft);',
       '  margin:26px 0 2px;letter-spacing:-.1px}',
+      '.cf-box .cf-sub{font-size:10.5px;text-transform:uppercase;letter-spacing:.9px;',
+      '  color:var(--ink-dim);font-weight:600;margin:0 0 9px}',
+      '.cf-box .cf-sub + .cf-tiles{margin-bottom:20px}',
       // td у сторінці — nowrap, а назви кампаній довгі й налазили на сусідню
       // колонку. Для текстових комірок переносимо рядок.
-      '#crm-fact td.nm{text-align:left;color:var(--ink);max-width:290px;',
+      '.cf-box td.nm{text-align:left;color:var(--ink);max-width:290px;',
       '  white-space:normal;word-break:break-word;line-height:1.45}',
-      '#crm-fact td.goal{text-align:left;color:var(--ink-soft)}',
-      '#crm-fact th.nm,#crm-fact th.goal{text-align:left}',
-      '#crm-fact th{cursor:default}',
+      '.cf-box td.goal{text-align:left;color:var(--ink-soft)}',
+      '.cf-box th.nm,.cf-box th.goal{text-align:left}',
+      '.cf-box th{cursor:default}',
       // Колонки-оцінки приглушені навмисно: вони не факт, і виглядати як
       // факт не повинні.
-      '#crm-fact td.est,#crm-fact tr.est td{color:var(--ink-soft);font-style:italic}',
-      '#crm-fact th.est{color:var(--ink-soft)}',
-      '#crm-fact .cf-cap{display:block;font-weight:400;text-transform:none;',
+      '.cf-box td.est,.cf-box tr.est td{color:var(--ink-soft);font-style:italic}',
+      '.cf-box th.est{color:var(--ink-soft)}',
+      '.cf-box .cf-cap{display:block;font-weight:400;text-transform:none;',
       '  letter-spacing:0;font-size:9.5px;color:var(--ink-dim);margin-top:3px;',
       '  white-space:normal;max-width:120px;margin-left:auto}',
-      '#crm-fact tr.sum td.est{color:var(--ink-soft)}',
-      '#crm-fact tr.gap td{color:var(--warning)}',
-      '#crm-fact tr.sum td{border-top:1px solid var(--border-strong);font-weight:700}',
-      '#crm-fact .cf-bad{color:var(--danger)}',
-      '#crm-fact .cf-ok{color:var(--success)}',
-      '#crm-fact .cf-warn{color:var(--warning)}',
-      '#crm-fact .cf-empty{padding:14px 2px;color:var(--ink-dim);font-size:12.5px}'
+      '.cf-box tr.sum td.est{color:var(--ink-soft)}',
+      '.cf-box tr.gap td{color:var(--warning)}',
+      '.cf-box tr.sum td{border-top:1px solid var(--border-strong);font-weight:700}',
+      '.cf-box .cf-bad{color:var(--danger)}',
+      '.cf-box .cf-ok{color:var(--success)}',
+      '.cf-box .cf-warn{color:var(--warning)}',
+      '.cf-box .cf-empty{padding:14px 2px;color:var(--ink-dim);font-size:12.5px}'
     ].join('');
     document.head.appendChild(st);
 
+    // Плитки живуть НАГОРІ сторінки, таблиці — внизу.
+    //
+    // Спершу все лежало одним блоком після графіків, і щоб побачити головні
+    // цифри, доводилось прокручувати всю сторінку. Цифри дивляться щодня,
+    // таблиці — коли треба розібратись, тому вони й розʼїхались: підсумок
+    // одразу під KPI кабінету, деталізація там, де була.
+    var topAnchor = null;
+    var view = document.getElementById('view-camps');
+    if (view) topAnchor = view.querySelector('.sec-head');
+    if (topAnchor) {
+      var topHead = document.createElement('div');
+      topHead.className = 'sec-head';
+      topHead.innerHTML = '<span class="n">✦</span><h2>Факт із CRM: ' +
+        'витрати → реальні продажі</h2><span class="ln"></span>';
+      var topPanel = document.createElement('div');
+      topPanel.className = 'panel cf-box';
+      topPanel.id = 'crm-top';
+      topPanel.innerHTML =
+        '<div class="cf-sub">Конверсії — кампанії на сайт</div>' +
+        '<div class="cf-tiles" id="cf-tiles"></div>' +
+        '<div class="cf-sub">Директ, Messenger, лід-форми</div>' +
+        '<div class="cf-tiles" id="cf-dir-tiles"></div>' +
+        '<div class="cf-note" id="cf-denom"></div>';
+      topAnchor.parentNode.insertBefore(topHead, topAnchor);
+      topAnchor.parentNode.insertBefore(topPanel, topAnchor);
+    }
+
     var head = document.createElement('div');
     head.className = 'sec-head';
-    head.innerHTML = '<span class="n">3</span><h2>Факт із CRM: витрати → реальні продажі</h2>' +
+    head.innerHTML = '<span class="n">3</span><h2>Факт із CRM: деталізація</h2>' +
                      '<span class="ln"></span>';
     var panel = document.createElement('div');
-    panel.className = 'panel';
+    panel.className = 'panel cf-box';
     panel.id = 'crm-fact';
     panel.innerHTML =
-      '<div class="cf-tiles" id="cf-tiles"></div>' +
-      '<div class="cf-note" id="cf-denom"></div>' +
+      (topAnchor ? '' : '<div class="cf-tiles" id="cf-tiles"></div>' +
+                        '<div class="cf-note" id="cf-denom"></div>') +
       '<h3>Рентабельність напрямів: конверсії проти Директа</h3>' +
       '<div class="cf-wrap"><table id="cf-roi"></table></div>' +
       '<div class="cf-note" id="cf-roi-note"></div>' +
@@ -210,7 +240,7 @@
       '<div class="cf-wrap"><table id="cf-rej"></table></div>' +
       '<div class="cf-note" id="cf-rej-note"></div>' +
       '<h3>Директ по кампаніях: факт кабінету й оцінка продажів</h3>' +
-      '<div class="cf-tiles" id="cf-dir-tiles"></div>' +
+      (topAnchor ? '' : '<div class="cf-tiles" id="cf-dir-tiles"></div>') +
       '<div class="cf-wrap"><table id="cf-dir"></table></div>' +
       '<div class="cf-note" id="cf-dir-note"></div>' +
       '<h3>Ці ж угоди — за точкою входу</h3>' +
