@@ -181,6 +181,9 @@
     panel.innerHTML =
       '<div class="cf-tiles" id="cf-tiles"></div>' +
       '<div class="cf-note" id="cf-denom"></div>' +
+      '<h3>Рентабельність напрямів: конверсії проти Директа</h3>' +
+      '<div class="cf-wrap"><table id="cf-roi"></table></div>' +
+      '<div class="cf-note" id="cf-roi-note"></div>' +
       '<h3>Кампанії: витрати проти фактичних угод</h3>' +
       '<div class="cf-wrap"><table id="cf-camp"></table></div>' +
       '<div class="cf-note" id="cf-camp-note"></div>' +
@@ -291,6 +294,23 @@
       .filter(function (b) { return b.spend > 0 || b.deals > 0; })
       .sort(function (a, b) { return b.spend - a.spend; });
 
+    // Витрати й результат за напрямом. «Конверсії» — кампанії, що ведуть на
+    // сайт, їхні угоди ловляться міткою. «Листування» — кампанії, що ведуть
+    // у Direct: мітки там немає, тому результат беремо не з них, а з джерел
+    // Бітрикса (нижче, offPaid). Решта цілей (ліди, трафік) у порівняння не
+    // йде — там вакансії та трафік у магазини, до інтернет-продажів це не
+    // має стосунку, але витрати існують, і сховати їх не можна.
+    var GOAL_CHAT = ['Переписки', 'Обращения'];
+    out.byGoal = {buy: {spend: 0, leads: 0, deals: 0, turn: 0},
+                  chat: {spend: 0, leads: 0, deals: 0, turn: 0},
+                  other: {spend: 0, leads: 0, deals: 0, turn: 0}};
+    out.camprows.forEach(function (b) {
+      var k = b.goal === 'Покупки' ? 'buy'
+            : (GOAL_CHAT.indexOf(b.goal) >= 0 ? 'chat' : 'other');
+      var g = out.byGoal[k];
+      g.spend += b.spend; g.leads += b.leads; g.deals += b.deals; g.turn += b.turn;
+    });
+
     // Ті самі угоди, але розкладені за точкою входу. Питання «а дзвінки й
     // чати ти врахував» має мати відповідь на екрані, а не на словах:
     // по кампаніях ми НЕ фільтруємо за джерелом, тому сюди потрапляє все,
@@ -396,10 +416,11 @@
     var cv = document.getElementById('cf-cover'), vn = document.getElementById('cf-cover-note');
     var blank = function (msg, cls) {
       tiles.innerHTML = '<div class="cf-empty ' + (cls || '') + '">' + msg + '</div>';
-      ['cf-camp', 'cf-entry', 'cf-off', 'cf-cover'].forEach(function (id) {
+      ['cf-roi', 'cf-camp', 'cf-entry', 'cf-off', 'cf-cover'].forEach(function (id) {
         var e = document.getElementById(id); if (e) e.innerHTML = '';
       });
-      ['cf-denom', 'cf-camp-note', 'cf-entry-note', 'cf-off-note', 'cf-cover-note']
+      ['cf-denom', 'cf-roi-note', 'cf-camp-note', 'cf-entry-note', 'cf-off-note',
+       'cf-cover-note']
         .forEach(function (id) {
           var e = document.getElementById(id); if (e) e.textContent = '';
         });
@@ -471,6 +492,101 @@
               'Реальна ціна на цьому відрізку завищена.</span>');
     }
     denom.innerHTML = dn.join('<br>');
+
+    // ── рентабельність напрямів ──
+    // Головна таблиця блоку: той самий рахунок, що й по конверсіях, але
+    // поруч із Директом. Знаменник у кожного рядка свій — витрати саме тих
+    // кампаній, які цей напрям ведуть.
+    var rt = document.getElementById('cf-roi');
+    var rn = document.getElementById('cf-roi-note');
+    var bg = d.byGoal || {buy: {}, chat: {}, other: {}};
+    var opd = d.offPaid || {leads: 0, deals: 0, turn: 0};
+    var dirs = [
+      {label: 'Конверсії — кампанії на сайт',
+       hint: 'угоди знайдені за міткою кампанії',
+       spend: bg.buy.spend || 0, leads: bg.buy.leads || 0,
+       deals: bg.buy.deals || 0, turn: bg.buy.turn || 0, cmp: true},
+      {label: 'Директ, Messenger, лід-форми',
+       hint: 'витрати — кампанії на листування, угоди — джерела Бітрикса',
+       spend: bg.chat.spend || 0, leads: opd.leads, deals: opd.deals,
+       turn: opd.turn, cmp: true}
+    ];
+    if ((bg.other.spend || 0) > 0) {
+      dirs.push({label: 'Інші цілі — ліди, трафік',
+                 hint: 'вакансії та трафік у магазини, не інтернет-продажі',
+                 spend: bg.other.spend, leads: bg.other.leads || 0,
+                 deals: bg.other.deals || 0, turn: bg.other.turn || 0, cmp: false});
+    }
+    var orgRow = null;
+    (d.off || []).forEach(function (v) {
+      if (v.label === 'Органіка з соцмереж') orgRow = v;
+    });
+
+    // Дешевший напрям підсвічуємо — заради цього порівняння все й робилось.
+    var best = null;
+    dirs.forEach(function (r) {
+      if (!r.cmp || !r.deals || !r.spend) return;
+      var c = r.spend / r.deals;
+      if (best === null || c < best) best = c;
+    });
+
+    var rrow = function (r, cls) {
+      var cost = r.deals ? r.spend / r.deals : 0;
+      var win = r.cmp && r.deals && r.spend && best !== null &&
+                Math.abs(cost - best) < 0.005;
+      return '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' +
+        '<td class="nm">' + esc(r.label) +
+        (r.hint ? '<br><span style="color:var(--ink-dim);font-size:11px">' +
+                  esc(r.hint) + '</span>' : '') + '</td>' +
+        '<td>' + (r.spend ? nf(r.spend) : '—') + '</td>' +
+        '<td>' + (r.leads ? nf(r.leads) : '—') + '</td>' +
+        '<td>' + (r.deals ? '<b>' + nf(r.deals) + '</b>' : '0') + '</td>' +
+        '<td>' + (r.turn ? nf(r.turn) : '—') + '</td>' +
+        '<td' + (win ? ' class="cf-ok"' : '') + '>' +
+        (r.deals && r.spend ? '<b>' + nf(cost) + '</b>' : '—') + '</td>' +
+        '<td>' + (r.deals ? nf(r.turn / r.deals) : '—') + '</td>' +
+        '<td>' + (r.leads ? nf2(pct(r.deals, r.leads)) + '%' : '—') + '</td>' +
+        '<td' + (win ? ' class="cf-ok"' : '') + '>' +
+        (r.turn && r.spend ? '<b>' + roasCell(r.turn, r.spend, C) + '</b>' : '—') +
+        '</td></tr>';
+    };
+
+    var rh = '<thead><tr><th class="nm">Напрям</th><th>Витрати, ' + esc(C) + '</th>' +
+      '<th>Лідів</th><th>Угод</th><th>Оборот, ₴</th><th>Ціна угоди</th>' +
+      '<th>Чек, ₴</th><th>Апрув</th><th>' + roasHead(C) + '</th></tr></thead>';
+    var rb = dirs.map(function (r) { return rrow(r); }).join('');
+    var tot = dirs.reduce(function (a, r) {
+      a.spend += r.spend; a.leads += r.leads; a.deals += r.deals; a.turn += r.turn;
+      return a;
+    }, {spend: 0, leads: 0, deals: 0, turn: 0, label: 'Разом платне', hint: '', cmp: false});
+    rb += rrow(tot, 'sum');
+    if (orgRow && (orgRow.deals || orgRow.leads)) {
+      rb += rrow({label: 'Довідково: органіка з соцмереж',
+                  hint: 'реклама за це не платила', spend: 0,
+                  leads: orgRow.leads, deals: orgRow.deals, turn: orgRow.turn,
+                  cmp: false});
+    }
+    rt.innerHTML = rh + '<tbody>' + rb + '</tbody>';
+
+    var rnp = [];
+    var cb = (bg.buy.deals && bg.buy.spend) ? bg.buy.spend / bg.buy.deals : 0;
+    var cc = (opd.deals && bg.chat.spend) ? bg.chat.spend / opd.deals : 0;
+    if (cb && cc) {
+      var cheap = cc < cb, ratio = cheap ? cb / cc : cc / cb;
+      var share = pct(bg.chat.spend, bg.buy.spend + bg.chat.spend);
+      rnp.push('<b>' + (cheap ? 'Директ дешевший' : 'Конверсії дешевші') + ' у ' +
+        nf2(ratio) + '×</b>: ' + nf(Math.min(cb, cc)) + ' проти ' +
+        nf(Math.max(cb, cc)) + ' ' + esc(C) + ' за угоду. ' +
+        'На листування йде ' + nf2(share) + '% платного бюджету цих двох напрямів' +
+        (cheap && share < 50 ? ' — тобто дешевший напрям ще й недофінансований.' : '.'));
+    }
+    rnp.push('Знаменники різні й навмисно: у конверсій — витрати кампаній на ' +
+      'покупки, у Директа — витрати кампаній на листування. Ділити весь кабінет ' +
+      'на один напрям було б неправильно.');
+    rnp.push('<span class="cf-warn">Ціна Директа — нижня межа.</span> Угоди в цьому ' +
+      'рядку Бітрикс віддає одним списком на всі кабінети, а кампанії на листування ' +
+      'крутяться не лише тут. Якщо інші кабінети теж їх ведуть, справжня ціна вища.');
+    rn.innerHTML = rnp.join('<br>');
 
     // ── таблиця кампаній ──
     var rows = d.camprows || [];
