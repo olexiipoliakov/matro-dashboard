@@ -1,8 +1,8 @@
 {
   "demo": false,
-  "generated_at": "03.12.2026 06:51",
-  "duration_sec": 665.3,
-  "total_checked": 1061,
+  "generated_at": "04.12.2026 08:09",
+  "duration_sec": 613.3,
+  "total_checked": 1047,
   "total_products": 700,
   "total_errors": 0,
   "issue_types": [
@@ -10,7 +10,7 @@
       "key": "no_meta_desc",
       "label": "Без meta description",
       "color": "danger",
-      "count": 41
+      "count": 40
     },
     {
       "key": "dup_title",
@@ -22,25 +22,25 @@
       "key": "dup_meta_desc",
       "label": "Дубль meta description",
       "color": "warning",
-      "count": 5
+      "count": 3
     },
     {
       "key": "title_long",
       "label": "Title задовгий",
       "color": "warning",
-      "count": 885
+      "count": 873
     },
     {
       "key": "title_short",
       "label": "Title закороткий",
       "color": "info",
-      "count": 43
+      "count": 42
     },
     {
       "key": "desc_long",
       "label": "Опис задовгий",
       "color": "warning",
-      "count": 21
+      "count": 15
     },
     {
       "key": "desc_short",
@@ -3755,32 +3755,11 @@
       "detail": ""
     },
     {
-      "name": "Дитячі дерев'яні ліжка",
-      "url": "https://matroluxe.ua/ua/derevyannye-krovati-detskie",
-      "category": "Двоярусні",
-      "issue": "title_long",
-      "detail": "83 символів — обріжеться у видачі"
-    },
-    {
-      "name": "Односпальні дерев'яні ліжка",
-      "url": "https://matroluxe.ua/ua/derevyannye-krovati-odnospalnye",
-      "category": "Двоярусні",
-      "issue": "title_long",
-      "detail": "106 символів — обріжеться у видачі"
-    },
-    {
       "name": "Дерев'яні полуторні ліжка",
       "url": "https://matroluxe.ua/ua/derevyannye-krovati-polutornye",
-      "category": "Двоярусні",
+      "category": "Каркаси",
       "issue": "title_long",
       "detail": "86 символів — обріжеться у видачі"
-    },
-    {
-      "name": "Двоспальні дерев'яні ліжка",
-      "url": "https://matroluxe.ua/ua/derevynie-krovati-dvuspalnye",
-      "category": "Двоярусні",
-      "issue": "title_long",
-      "detail": "90 символів — обріжеться у видачі"
     },
     {
       "name": "Дитячі дивани",
@@ -3886,20 +3865,6 @@
       "category": "HoReCa",
       "issue": "title_long",
       "detail": "90 символів — обріжеться у видачі"
-    },
-    {
-      "name": "Дивани дельфін",
-      "url": "https://matroluxe.ua/ua/divan-delfin",
-      "category": "М'які",
-      "issue": "title_long",
-      "detail": "67 символів — обріжеться у видачі"
-    },
-    {
-      "name": "Дивани дельфін",
-      "url": "https://matroluxe.ua/ua/divan-delfin",
-      "category": "М'які",
-      "issue": "desc_long",
-      "detail": "209 символів — обріжеться у видачі"
     },
     {
       "name": "Диван DIANA/ДІАНА",
@@ -4490,13 +4455,6 @@
       "detail": "87 символів — обріжеться у видачі"
     },
     {
-      "name": "Дводверні шафи з дзеркалом",
-      "url": "https://matroluxe.ua/ua/dvuhdvernye-2",
-      "category": "Шафи в дитячу",
-      "issue": "dup_meta_desc",
-      "detail": "такий самий опис ще на 1 стор."
-    },
-    {
       "name": "Двомісні дивани для офісу",
       "url": "https://matroluxe.ua/ua/dvuhmestnye-divany-office",
       "category": "М'які",
@@ -4504,39 +4462,11 @@
       "detail": "91 символів — обріжеться у видачі"
     },
     {
-      "name": "Двоярусні",
-      "url": "https://matroluxe.ua/ua/dvuhyarusnye-krovati-detskie",
-      "category": "Двоярусні",
-      "issue": "title_short",
-      "detail": "9 символів"
-    },
-    {
-      "name": "Двоярусні",
-      "url": "https://matroluxe.ua/ua/dvuhyarusnye-krovati-detskie",
-      "category": "Двоярусні",
-      "issue": "no_meta_desc",
-      "detail": ""
-    },
-    {
       "name": "Дводверні шафи",
       "url": "https://matroluxe.ua/ua/dvukhdvernyye-shkafy-v-prikhozhuyu",
       "category": "Шафи в дитячу",
       "issue": "title_long",
       "detail": "95 символів — обріжеться у видачі"
-    },
-    {
-      "name": "Двоярусні ліжка",
-      "url": "https://matroluxe.ua/ua/dvukhyarusnye-krovati",
-      "category": "HoReCa",
-      "issue": "title_long",
-      "detail": "97 символів — обріжеться у видачі"
-    },
-    {
-      "name": "Двоярусні ліжка",
-      "url": "https://matroluxe.ua/ua/dvukhyarusnye-krovati",
-      "category": "HoReCa",
-      "issue": "desc_long",
-      "detail": "182 символів — обріжеться у видачі"
     },
     {
       "name": "Ексклюзивні матраци",
@@ -5755,13 +5685,6 @@
       "category": "HoReCa",
       "issue": "title_long",
       "detail": "75 символів — обріжеться у видачі"
-    },
-    {
-      "name": "Односпальні ліжка з бортиком",
-      "url": "https://matroluxe.ua/ua/krovati-s-bortikom-odnospalnye",
-      "category": "Двоярусні",
-      "issue": "title_long",
-      "detail": "98 символів — обріжеться у видачі"
     },
     {
       "name": "Ліжка з підйомним механізмом",
@@ -7115,30 +7038,16 @@
       "detail": "85 символів — обріжеться у видачі"
     },
     {
-      "name": "Однодверні шафи з дзеркалом",
-      "url": "https://matroluxe.ua/ua/odnodvernye-1",
-      "category": "Шафи в дитячу",
-      "issue": "title_long",
-      "detail": "88 символів — обріжеться у видачі"
-    },
-    {
-      "name": "Однодверні шафи з дзеркалом",
-      "url": "https://matroluxe.ua/ua/odnodvernye-1",
-      "category": "Шафи в дитячу",
-      "issue": "dup_meta_desc",
-      "detail": "такий самий опис ще на 1 стор."
-    },
-    {
       "name": "Недорогі односпальні ліжка",
       "url": "https://matroluxe.ua/ua/odnospalnye-krovati-nedorogie",
-      "category": "Двоярусні",
+      "category": "Каркаси",
       "issue": "title_long",
       "detail": "87 символів — обріжеться у видачі"
     },
     {
       "name": "Односпальні ліжка з ящиками",
       "url": "https://matroluxe.ua/ua/odnospalnye-krovati-s-yashchikami",
-      "category": "Двоярусні",
+      "category": "Каркаси",
       "issue": "title_long",
       "detail": "101 символів — обріжеться у видачі"
     },
@@ -7600,7 +7509,7 @@
     {
       "name": "Недорогі полуторні ліжка",
       "url": "https://matroluxe.ua/ua/polutornye-krovati-nedorogie",
-      "category": "Двоярусні",
+      "category": "Каркаси",
       "issue": "title_long",
       "detail": "85 символів — обріжеться у видачі"
     },
@@ -7829,41 +7738,6 @@
       "detail": "93 символів — обріжеться у видачі"
     },
     {
-      "name": "Дитячі ліжка з бортиками і ящиками",
-      "url": "https://matroluxe.ua/ua/s-bortikami-i-yashchikami-krovati-detskie",
-      "category": "Двоярусні",
-      "issue": "title_long",
-      "detail": "95 символів — обріжеться у видачі"
-    },
-    {
-      "name": "Дитячі ліжка з бортиками і ящиками",
-      "url": "https://matroluxe.ua/ua/s-bortikami-i-yashchikami-krovati-detskie",
-      "category": "Двоярусні",
-      "issue": "desc_long",
-      "detail": "175 символів — обріжеться у видачі"
-    },
-    {
-      "name": "Дитячі ліжка з бортиком",
-      "url": "https://matroluxe.ua/ua/s-bortikami-krovati-detskie",
-      "category": "Двоярусні",
-      "issue": "title_long",
-      "detail": "67 символів — обріжеться у видачі"
-    },
-    {
-      "name": "Шафи-купе з кольоровими скельцями",
-      "url": "https://matroluxe.ua/ua/s-cvetnymi-steklami",
-      "category": "Шафи в дитячу",
-      "issue": "title_long",
-      "detail": "94 символів — обріжеться у видачі"
-    },
-    {
-      "name": "Шафи-купе з кольоровими скельцями",
-      "url": "https://matroluxe.ua/ua/s-cvetnymi-steklami",
-      "category": "Шафи в дитячу",
-      "issue": "desc_long",
-      "detail": "174 символів — обріжеться у видачі"
-    },
-    {
       "name": "Матраци з ефектом пам'яті",
       "url": "https://matroluxe.ua/ua/s-ehffektom-pamjati",
       "category": "HoReCa",
@@ -7894,7 +7768,7 @@
     {
       "name": "Ліжко з м'яким узголів'ям",
       "url": "https://matroluxe.ua/ua/s-myagkim-izgolovem-krovati-dvuspalnye",
-      "category": "Двоярусні",
+      "category": "Каркаси",
       "issue": "title_long",
       "detail": "74 символів — обріжеться у видачі"
     },
@@ -7908,21 +7782,21 @@
     {
       "name": "Ліжка двоспальні з підйомним механізмом",
       "url": "https://matroluxe.ua/ua/s-podemnym-mekhanizmom-krovati-dvuspalnye",
-      "category": "Двоярусні",
+      "category": "Каркаси",
       "issue": "title_long",
       "detail": "75 символів — обріжеться у видачі"
     },
     {
       "name": "Недорогі ліжка з підйомним механізмом",
       "url": "https://matroluxe.ua/ua/s-podemnym-mekhanizmom-krovati-nedorogie",
-      "category": "Двоярусні",
+      "category": "Каркаси",
       "issue": "title_long",
       "detail": "98 символів — обріжеться у видачі"
     },
     {
       "name": "Недорогі ліжка з підйомним механізмом",
       "url": "https://matroluxe.ua/ua/s-podemnym-mekhanizmom-krovati-nedorogie",
-      "category": "Двоярусні",
+      "category": "Каркаси",
       "issue": "desc_long",
       "detail": "178 символів — обріжеться у видачі"
     },
@@ -7943,35 +7817,21 @@
     {
       "name": "Дитячі ліжка з ящиками",
       "url": "https://matroluxe.ua/ua/s-yashchikami-krovati-detskie",
-      "category": "Двоярусні",
+      "category": "Каркаси",
       "issue": "title_long",
       "detail": "83 символів — обріжеться у видачі"
     },
     {
-      "name": "Двоспальні ліжка з ящиками",
-      "url": "https://matroluxe.ua/ua/s-yashchikami-krovati-dvuspalnye",
-      "category": "Двоярусні",
-      "issue": "title_long",
-      "detail": "114 символів — обріжеться у видачі"
-    },
-    {
-      "name": "Двоспальні ліжка з ящиками",
-      "url": "https://matroluxe.ua/ua/s-yashchikami-krovati-dvuspalnye",
-      "category": "Двоярусні",
-      "issue": "desc_long",
-      "detail": "199 символів — обріжеться у видачі"
-    },
-    {
       "name": "Недорогі ліжка з ящиками",
       "url": "https://matroluxe.ua/ua/s-yashchikami-krovati-nedorogie",
-      "category": "Двоярусні",
+      "category": "Каркаси",
       "issue": "title_long",
       "detail": "85 символів — обріжеться у видачі"
     },
     {
       "name": "Полуторні ліжка з висувними ящиками",
       "url": "https://matroluxe.ua/ua/s-yashchikami-krovati-polutornye",
-      "category": "Двоярусні",
+      "category": "Каркаси",
       "issue": "title_long",
       "detail": "96 символів — обріжеться у видачі"
     },
@@ -9777,14 +9637,14 @@
     {
       "name": "Кутові односпальні ліжка",
       "url": "https://matroluxe.ua/ua/uglovye-krovati-odnospalnye",
-      "category": "Двоярусні",
+      "category": "Каркаси",
       "issue": "title_long",
       "detail": "87 символів — обріжеться у видачі"
     },
     {
       "name": "Кутові односпальні ліжка",
       "url": "https://matroluxe.ua/ua/uglovye-krovati-odnospalnye",
-      "category": "Двоярусні",
+      "category": "Каркаси",
       "issue": "desc_long",
       "detail": "176 символів — обріжеться у видачі"
     },
@@ -10006,11 +9866,11 @@
       "detail": "80 символів — обріжеться у видачі"
     },
     {
-      "name": "Шафи з дзеркалом в спальню",
+      "name": "Шафа з дзеркалом в спальню",
       "url": "https://matroluxe.ua/ua/v-spalnyu-5",
       "category": "Шафи в дитячу",
       "issue": "title_long",
-      "detail": "87 символів — обріжеться у видачі"
+      "detail": "70 символів — обріжеться у видачі"
     },
     {
       "name": "Білі шафи в спальню",
@@ -10067,20 +9927,6 @@
       "category": "Подушки і аксесуари",
       "issue": "desc_short",
       "detail": "25 символів"
-    },
-    {
-      "name": "Кутові дивани з поворотним механізмом",
-      "url": "https://matroluxe.ua/ua/yglovye-s-povorotnym-mehanizmom",
-      "category": "М'які",
-      "issue": "title_long",
-      "detail": "98 символів — обріжеться у видачі"
-    },
-    {
-      "name": "Кутові дивани з поворотним механізмом",
-      "url": "https://matroluxe.ua/ua/yglovye-s-povorotnym-mehanizmom",
-      "category": "М'які",
-      "issue": "desc_long",
-      "detail": "178 символів — обріжеться у видачі"
     },
     {
       "name": "Дзеркало Beverly/Беверлі",
