@@ -413,6 +413,7 @@
       <div class="acc-switch" id="smm-acc">
         <button type="button" class="on" data-file="data.json" data-name="Plume">Plume</button>
         <button type="button" data-file="data2.json" data-name="Matro">Matro</button>
+        <button type="button" data-file="data3.json" data-name="Plume 2">Plume 2</button>
       </div>
       <div class="stat-row" id="smm-stats"><div class="skeleton">Завантаження…</div></div>
       <div class="chart-box" id="smm-chart"></div>
@@ -565,10 +566,24 @@ function renderTrend(elId, current, previous, label){
 // Вибраний кабінет живе між заходами на сторінку — інакше при кожному
 // відкритті головної доводилось би перемикати вручну.
 const SMM_ACC_KEY = 'smm-account';
+// Кабінети таблицею, а не ланцюжком if-ів. Раніше «Matro» був прошитий у
+// трьох місцях — у відновленні з localStorage і двічі в посиланні «Відкрити
+// дашборд», — і третій кабінет довелось би дописувати в кожне. Тепер
+// додати четвертий = один рядок тут і одна кнопка в розмітці.
+// hash має збігатись із ключами ACCOUNTS в index.html, інакше перехід
+// мовчки відкриє Plume.
+const SMM_ACCOUNTS = [
+  {file:'data.json',  name:'Plume',   hash:''},
+  {file:'data2.json', name:'Matro',   hash:'#matro'},
+  {file:'data3.json', name:'Plume 2', hash:'#plume2'},
+];
+const smmAccBy = (k, v) => SMM_ACCOUNTS.find(a => a[k] === v) || SMM_ACCOUNTS[0];
+const smmHref  = name => 'index.html' + smmAccBy('name', name).hash;
 let smmFile = 'data.json', smmName = 'Plume';
 try{
   const saved = localStorage.getItem(SMM_ACC_KEY);
-  if(saved === 'Matro'){ smmFile = 'data2.json'; smmName = 'Matro'; }
+  const a = SMM_ACCOUNTS.find(x => x.name === saved);
+  if(a){ smmFile = a.file; smmName = a.name; }
 }catch(e){}
 let smmSeq = 0;
 
@@ -635,8 +650,7 @@ function setSmmAccount(file, name){
   document.getElementById('smm-acc-name').textContent = name;
   // Кнопка «Відкрити дашборд» має вести на ТОЙ САМИЙ кабінет, що обраний
   // тут, інакше перехід мовчки повертає на Plume.
-  document.getElementById('smm-link').setAttribute(
-    'href', name === 'Matro' ? 'index.html#matro' : 'index.html');
+  document.getElementById('smm-link').setAttribute('href', smmHref(name));
   document.getElementById('smm-stats').innerHTML='<div class="skeleton">Завантаження…</div>';
   loadSMM();
 }
@@ -656,8 +670,7 @@ document.querySelectorAll('#smm-acc button').forEach(b=>{
   b.classList.toggle('on', b.dataset.file === smmFile);
 });
 document.getElementById('smm-acc-name').textContent = smmName;
-document.getElementById('smm-link').setAttribute(
-  'href', smmName === 'Matro' ? 'index.html#matro' : 'index.html');
+document.getElementById('smm-link').setAttribute('href', smmHref(smmName));
 
 async function loadSEO(){
   try{

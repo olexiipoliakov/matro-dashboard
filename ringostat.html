@@ -156,6 +156,12 @@
     <div class="table-scroll"><table class="data-table" id="calls-table"></table></div>
   </div>
 
+  <div class="sec-head"><span class="n">2</span><h2>Сайти</h2><span class="ln"></span></div>
+  <div class="panel">
+    <div class="table-scroll"><table class="data-table" id="sites-table"></table></div>
+    <div id="sites-note" style="font-size:11.5px;color:var(--ink-soft);line-height:1.6;margin-top:12px"></div>
+  </div>
+
   <footer>Данные из <code>ringostat_data.json</code> · Ringostat API</footer>
 </div>
 
@@ -313,6 +319,71 @@ function render(calls){
     <td><b>${fmt(m.total)}</b></td>
   </tr>`).join('');
   table.innerHTML=head+`<tbody>${body}</tbody>`;
+  renderSites(calls);
+}
+
+/* ── Дзвінки за сайтами ────────────────────────────────────────────────
+   Сайт у кожного дзвінка вже проставляє збирач (fetch_ringostat.py, поле
+   site): спершу за сторінкою дзвінка з вигрузки Ringostat у Google Sheets,
+   далі за landing з API, потім за пулом номера й реферером. Тут ми лише
+   рахуємо — своєї логіки визначення сайту сторінка не заводить, інакше
+   дашборд почав би суперечити сам собі.
+
+   Рядок «Сайт не визначено» навмисно лишається в таблиці. Це не сміття:
+   заявки на зворотний дзвінок з усіх сайтів падають у спільний пул, і
+   частина дзвінків просто не має ознаки сайту. Сховати їх означало б
+   показати суму, менша за реальну кількість дзвінків. */
+function renderSites(calls){
+  const by={};
+  calls.forEach(c=>{
+    const k=(c.site||'').trim() || '—';
+    if(!by[k]) by[k]={site:k,incoming:0,outgoing:0,missed:0,answered:0,total:0,sec:0};
+    const b=by[k];
+    b.total++;
+    if(c.direction==='incoming') b.incoming++;
+    else if(c.direction==='outgoing') b.outgoing++;
+    if(c.status==='missed') b.missed++;
+    else if(c.status==='answered'){ b.answered++; b.sec += (c.duration||c.billsec||0); }
+  });
+  const rows=Object.values(by).sort((a,b)=>{
+    if(a.site==='—') return 1;          // «не визначено» завжди останнім
+    if(b.site==='—') return -1;
+    return b.total-a.total;
+  });
+  const table=document.getElementById('sites-table');
+  const note=document.getElementById('sites-note');
+  if(!rows.length){
+    table.innerHTML=`<tr><td class="empty-note">Немає даних за цей період.</td></tr>`;
+    note.textContent=''; return;
+  }
+  const tot=calls.length||1;
+  const known=rows.filter(r=>r.site!=='—').reduce((a,r)=>a+r.total,0);
+  const head=`<thead><tr><th>Сайт</th><th>Вхідні</th><th>Вихідні</th>
+    <th>Пропущені</th><th>% пропущених</th><th>Сер. розмова</th><th>Всього</th>
+    <th>Частка</th></tr></thead>`;
+  const mmss=s=>{ const m=Math.floor(s/60), r=Math.round(s%60);
+    return m? m+' хв '+(r<10?'0':'')+r+' с' : Math.round(s)+' с'; };
+  const body=rows.map(r=>{
+    const miss=r.total?r.missed/r.total*100:0;
+    const dim = r.site==='—' ? ' style="color:var(--ink-soft);font-style:italic"' : '';
+    return `<tr>
+      <td${dim}>${r.site==='—'?'Сайт не визначено':r.site}</td>
+      <td>${fmt(r.incoming)}</td>
+      <td>${fmt(r.outgoing)}</td>
+      <td style="color:var(--bad)">${fmt(r.missed)}</td>
+      <td${miss>=40?' style="color:var(--bad)"':(miss>=25?' style="color:var(--mid)"':'')}>${miss.toFixed(1).replace('.',',')}%</td>
+      <td>${r.answered?mmss(r.sec/r.answered):'—'}</td>
+      <td><b>${fmt(r.total)}</b></td>
+      <td>${(r.total/tot*100).toFixed(1).replace('.',',')}%</td>
+    </tr>`;}).join('');
+  table.innerHTML=head+`<tbody>${body}</tbody>`;
+  const pctKnown=(known/tot*100).toFixed(1).replace('.',',');
+  note.innerHTML='Сайт визначено у <b>'+fmt(known)+'</b> дзвінків із '+fmt(tot)+
+    ' — це '+pctKnown+'%. Джерело — сторінка дзвінка з вигрузки Ringostat у Google '+
+    'Таблицю; де її немає, береться landing із API, далі пул номера й реферер. '+
+    'У полях API сторінки дзвінка немає взагалі, тому саме таблиця дає основну '+
+    'точність.<br>«Сайт не визначено» — здебільшого заявки на зворотний дзвінок: '+
+    'вони з усіх сайтів падають у спільний пул, і ознаки сайту в них немає.';
 }
 
 load();
