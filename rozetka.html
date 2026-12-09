@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matro · Rozetka</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#070B14; --card:#101522;
+    --border:rgba(255,255,255,.06); --border-strong:rgba(255,255,255,.14);
+    --ink:#F7F8FB; --ink-soft:#95A0BF; --ink-dim:#5A6A8A;
+    --accent:#2FD07A; --accent-2:#17B35F;        /* зелений Розетки */
+    --success:#27E37A; --warning:#FFC84D; --danger:#FF5E6C;
+    --r:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);overflow-x:hidden}
+  body{font-family:'Inter',-apple-system,system-ui,sans-serif;color:var(--ink);
+    line-height:1.5;min-height:100vh;position:relative}
+
+  .bg-fx{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .bg-fx .g1{position:absolute;top:-20%;left:8%;width:60vw;height:60vw;
+    background:radial-gradient(circle,rgba(47,208,122,.10),transparent 65%);filter:blur(40px)}
+  .bg-fx .g2{position:absolute;top:-10%;right:-10%;width:50vw;height:50vw;
+    background:radial-gradient(circle,rgba(90,120,255,.10),transparent 65%);filter:blur(40px)}
+  .bg-fx .grid{position:absolute;inset:0;
+    background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(ellipse at 50% 0%,black 0%,transparent 70%)}
+
+  .wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;
+    padding:40px clamp(16px,5vw,64px) 64px}
+  .home-link{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;
+    color:var(--ink-soft);text-decoration:none;margin-bottom:18px}
+  .home-link:hover{color:var(--accent)}
+  header{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:18px;
+    margin-bottom:22px}
+  .page-title{display:flex;align-items:center;gap:12px;font-size:clamp(24px,4vw,34px);
+    font-weight:700;letter-spacing:-.8px}
+  .ti{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex-shrink:0;
+    background:rgba(47,208,122,.14);color:var(--accent);font-size:19px;font-weight:700}
+  .sub{font-size:13px;color:var(--ink-soft);margin-top:4px}
+  .meta-line{text-align:right;font-size:12px;color:var(--ink-soft);
+    background:rgba(16,21,34,.7);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+  .meta-line b{color:var(--ink)}
+
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .tab{padding:9px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;
+    border:1px solid var(--border);background:rgba(255,255,255,.02);color:var(--ink-soft);
+    border-radius:10px;transition:all .18s;white-space:nowrap}
+  .tab:hover{color:var(--ink);border-color:var(--border-strong)}
+  .tab.active{background:rgba(47,208,122,.14);color:var(--accent);border-color:rgba(47,208,122,.35)}
+  .tab .n{font-weight:400;color:var(--ink-dim);margin-left:6px}
+
+  .period-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:24px;
+    padding:14px 16px;background:rgba(16,21,34,.82);border:1px solid var(--border);border-radius:12px}
+  .pbtn{padding:7px 14px;font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer;
+    border:1px solid var(--border);background:rgba(255,255,255,.02);color:var(--ink-soft);
+    border-radius:8px;transition:all .15s;white-space:nowrap}
+  .pbtn:hover{border-color:var(--accent);color:var(--accent)}
+  .pbtn.active{background:var(--accent);color:#06240f;border-color:var(--accent)}
+  .period-cal{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-soft)}
+  .period-cal input[type=date]{font-family:inherit;font-size:12.5px;padding:6px 8px;
+    border:1px solid var(--border);border-radius:7px;background:rgba(255,255,255,.03);
+    color:var(--ink);max-width:160px;color-scheme:dark}
+  .period-info{font-size:12px;color:var(--ink-dim);font-weight:600;white-space:nowrap;margin-left:auto}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+  .kpi{background:rgba(16,21,34,.82);border:1px solid var(--border);border-radius:14px;padding:16px 17px}
+  .kpi.hot{border-color:rgba(47,208,122,.3);background:rgba(47,208,122,.06)}
+  .kpi .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.9px;color:var(--ink-dim);
+    font-weight:600;margin-bottom:8px}
+  .kpi .val{font-size:clamp(21px,3vw,27px);font-weight:700;letter-spacing:-.6px;line-height:1;white-space:nowrap}
+  .kpi .val small{font-size:14px;color:var(--ink-dim);font-weight:400}
+  .kpi .sub2{font-size:11.5px;color:var(--ink-soft);margin-top:7px;line-height:1.5}
+
+  .sec-head{display:flex;align-items:center;gap:12px;margin:34px 0 14px}
+  .sec-head h2{font-size:17px;font-weight:600;letter-spacing:-.2px;white-space:nowrap}
+  .sec-head .n{font-size:11px;font-weight:700;color:var(--accent);
+    border:1.5px solid rgba(47,208,122,.35);border-radius:50%;width:24px;height:24px;
+    display:grid;place-items:center;flex-shrink:0}
+  .sec-head .ln{flex:1;height:1px;background:var(--border)}
+
+  .panel{background:rgba(16,21,34,.82);border:1px solid var(--border);border-radius:var(--r);
+    padding:18px 20px;margin-bottom:8px}
+  .note{font-size:11.5px;color:var(--ink-dim);line-height:1.65;margin-top:12px}
+  .scroll{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:right;font-size:10.5px;text-transform:uppercase;letter-spacing:.9px;
+    color:var(--ink-dim);font-weight:600;padding:10px 11px;border-bottom:1px solid var(--border);
+    white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  td{padding:10px 11px;border-bottom:1px solid rgba(255,255,255,.04);text-align:right;
+    font-variant-numeric:tabular-nums;white-space:nowrap}
+  td.nm{white-space:normal;word-break:break-word;max-width:320px;line-height:1.45}
+  tbody tr:hover{background:rgba(255,255,255,.025)}
+  tr.sum td{border-top:1px solid var(--border-strong);font-weight:700}
+
+  /* смуга статусів */
+  .sbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:4px 0 14px;
+    background:rgba(255,255,255,.04)}
+  .sbar i{display:block;height:100%}
+  .sbar .done{background:var(--success)}
+  .sbar .work{background:var(--warning)}
+  .sbar .cancel{background:var(--danger)}
+  .slegend{display:flex;gap:22px;flex-wrap:wrap;font-size:12px;color:var(--ink-soft)}
+  .slegend b{color:var(--ink);font-size:15px;font-weight:700}
+  .slegend span.k{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px}
+
+  /* графік по днях */
+  .chart{display:flex;align-items:flex-end;gap:2px;height:150px;margin-top:6px}
+  .chart .col{flex:1;min-width:2px;display:flex;flex-direction:column;justify-content:flex-end;
+    height:100%;position:relative;cursor:default}
+  .chart .col i{display:block;width:100%;background:linear-gradient(180deg,var(--accent),rgba(47,208,122,.35));
+    border-radius:2px 2px 0 0;min-height:1px}
+  .chart .col:hover i{background:var(--success)}
+  .chart .col .tip{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);
+    background:#1a2033;border:1px solid var(--border-strong);border-radius:8px;padding:6px 9px;
+    font-size:11.5px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:5}
+  .chart .col:hover .tip{opacity:1}
+  .axis{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-dim);margin-top:7px}
+
+  .err{background:rgba(255,94,108,.12);color:var(--danger);padding:14px 18px;border-radius:12px;
+    font-size:13px;margin-bottom:18px;border:1px solid rgba(255,94,108,.25)}
+  .warn{background:rgba(255,200,77,.1);color:var(--warning);padding:12px 16px;border-radius:12px;
+    font-size:12.5px;margin-bottom:14px;border:1px solid rgba(255,200,77,.25)}
+  .empty{color:var(--ink-dim);font-size:12.5px;padding:14px 2px}
+  footer{text-align:center;font-size:11px;color:var(--ink-dim);margin-top:30px}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;
+    background:rgba(255,255,255,.05);padding:1px 5px;border-radius:4px}
+
+  @media(max-width:640px){
+    .wrap{padding:22px 14px 48px}
+    header{flex-direction:column;align-items:flex-start}
+    .meta-line{text-align:left;width:100%}
+    .kpis{grid-template-columns:repeat(2,1fr);gap:8px}
+    .kpi{padding:13px}
+    .period-info{margin-left:0;width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="bg-fx"><div class="g1"></div><div class="g2"></div><div class="grid"></div></div>
+
+<div class="wrap">
+  <a href="home.html" class="home-link">&larr; На головну</a>
+  <header>
+    <div>
+      <div class="page-title"><span class="ti">R</span> Rozetka</div>
+      <div class="sub">Маркетплейс · замовлення з кабінетів продавця</div>
+    </div>
+    <div class="meta-line">
+      Період даних: <b id="m-period">—</b><br>
+      Оновлено: <b id="m-updated">—</b>
+    </div>
+  </header>
+
+  <div id="err-box"></div>
+  <div class="tabs" id="tabs"></div>
+
+  <div class="period-bar">
+    <div style="display:flex;gap:6px;flex-wrap:wrap" id="pbtns">
+      <button class="pbtn" data-days="1">Вчора</button>
+      <button class="pbtn" data-days="7">7 днів</button>
+      <button class="pbtn" data-days="30">30 днів</button>
+      <button class="pbtn" data-days="90">90 днів</button>
+      <button class="pbtn active" data-days="0">Весь час</button>
+    </div>
+    <div class="period-cal">
+      з <input type="date" id="d-from"> по <input type="date" id="d-to">
+    </div>
+    <div class="period-info" id="p-info">—</div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="sec-head"><span class="n">1</span><h2>Статуси замовлень</h2><span class="ln"></span></div>
+  <div class="panel">
+    <div class="sbar" id="sbar"></div>
+    <div class="slegend" id="slegend"></div>
+    <div class="scroll" style="margin-top:16px"><table id="t-status"></table></div>
+    <div class="note" id="n-status"></div>
+  </div>
+
+  <div class="sec-head"><span class="n">2</span><h2>Динаміка по днях</h2><span class="ln"></span></div>
+  <div class="panel">
+    <div style="font-size:12px;color:var(--ink-soft);margin-bottom:4px">Замовлень на день</div>
+    <div class="chart" id="ch-orders"></div>
+    <div class="axis" id="ax-orders"></div>
+    <div style="font-size:12px;color:var(--ink-soft);margin:20px 0 4px">Сума замовлень, ₴</div>
+    <div class="chart" id="ch-sum"></div>
+    <div class="axis" id="ax-sum"></div>
+  </div>
+
+  <div class="sec-head"><span class="n">3</span><h2>Причини скасування</h2><span class="ln"></span></div>
+  <div class="panel">
+    <div class="scroll"><table id="t-reason"></table></div>
+    <div class="note" id="n-reason"></div>
+  </div>
+
+  <div class="sec-head"><span class="n">4</span><h2>Строки відвантаження</h2><span class="ln"></span></div>
+  <div class="panel">
+    <div class="scroll"><table id="t-lead"></table></div>
+    <div class="note" id="n-lead"></div>
+  </div>
+
+  <div class="sec-head"><span class="n">5</span><h2>Топ товарів</h2><span class="ln"></span></div>
+  <div class="panel">
+    <div class="scroll"><table id="t-items"></table></div>
+    <div class="note" id="n-items"></div>
+  </div>
+
+  <div id="cab-section" style="display:none">
+    <div class="sec-head"><span class="n">6</span><h2>Кабінети поруч</h2><span class="ln"></span></div>
+    <div class="panel">
+      <div class="scroll"><table id="t-cabs"></table></div>
+      <div class="note">Той самий період для всіх кабінетів. Клік по вкладці вгорі —
+        подивитись кабінет окремо.</div>
+    </div>
+  </div>
+
+  <footer>Дані з <code>rozetka_data.json</code> · збирає <code>fetch_rozetka.py</code>
+    з Rozetka Seller API</footer>
+</div>
+
+<script>
+/* ── Сторінка Rozetka ──────────────────────────────────────────────────
+   Читає rozetka_data.json — контракт описано в fetch_rozetka.py. Уся
+   арифметика тут, у файлі лежать тільки сирі замовлення: так будь-який
+   зріз (кабінет, період) рахується на льоту, без переливання даних.
+
+   Групи статусів приходять зі збирача полем group: done / work / cancel.
+   Статус, якого збирач не впізнав, лишається в групі work, і в таблиці
+   статусів він видно поіменно — це навмисно. Якщо Розетка заведе новий
+   статус, ми це побачимо, а не дізнаємось із розбіжності в сумах.
+*/
+(function () {
+'use strict';
+
+var DATA = null, CAB = 'all', FROM = null, TO = null;
+
+var nf = function (n) {
+  try { return new Intl.NumberFormat('uk-UA').format(Math.round(n || 0)); }
+  catch (e) { return String(Math.round(n || 0)); }
+};
+var nf1 = function (n) {
+  try { return new Intl.NumberFormat('uk-UA',
+    {minimumFractionDigits:1, maximumFractionDigits:1}).format(n || 0); }
+  catch (e) { return (n || 0).toFixed(1); }
+};
+var pct = function (a, b) { return b ? a / b * 100 : 0; };
+var esc = function (s) {
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+};
+function plural(n, one, few, many) {
+  var a = Math.abs(Math.round(n||0)), d = a % 10, h = a % 100;
+  if (d === 1 && h !== 11) return one;
+  if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return few;
+  return many;
+}
+var wOrd = function (n) { return plural(n, 'замовлення', 'замовлення', 'замовлень'); };
+var fmtD = function (iso) {
+  if (!iso) return '—';
+  var p = String(iso).split('-'); return p.length === 3 ? p[2]+'.'+p[1]+'.'+p[0] : iso;
+};
+
+function orders() {
+  var cabs = (DATA && DATA.cabinets) || [];
+  var out = [];
+  cabs.forEach(function (c) {
+    if (CAB !== 'all' && c.key !== CAB) return;
+    (c.orders || []).forEach(function (o) {
+      if (FROM && o.date < FROM) return;
+      if (TO && o.date > TO) return;
+      out.push(o);
+    });
+  });
+  return out;
+}
+
+function allDates() {
+  var s = {};
+  ((DATA && DATA.cabinets) || []).forEach(function (c) {
+    (c.orders || []).forEach(function (o) { if (o.date) s[o.date] = 1; });
+  });
+  return Object.keys(s).sort();
+}
+
+/* ── шапка й вкладки ── */
+function renderTabs() {
+  var cabs = (DATA && DATA.cabinets) || [];
+  var tot = cabs.reduce(function (a, c) { return a + (c.orders || []).length; }, 0);
+  var h = '<button class="tab' + (CAB === 'all' ? ' active' : '') + '" data-cab="all">' +
+          'Всі кабінети<span class="n">' + nf(tot) + '</span></button>';
+  cabs.forEach(function (c) {
+    h += '<button class="tab' + (CAB === c.key ? ' active' : '') + '" data-cab="' +
+         esc(c.key) + '">' + esc(c.name) +
+         '<span class="n">' + nf((c.orders || []).length) + '</span></button>';
+  });
+  var el = document.getElementById('tabs');
+  el.innerHTML = h;
+  [].forEach.call(el.querySelectorAll('.tab'), function (b) {
+    b.onclick = function () { CAB = b.dataset.cab; renderTabs(); render(); };
+  });
+}
+
+/* ── період ── */
+function setPeriod(days, btn) {
+  [].forEach.call(document.querySelectorAll('.pbtn'), function (b) {
+    b.classList.remove('active');
+  });
+  if (btn) btn.classList.add('active');
+  var d = allDates();
+  if (!d.length) { FROM = TO = null; render(); return; }
+  var max = d[d.length - 1];
+  if (!days) { FROM = d[0]; TO = max; }
+  else if (days === 1) { FROM = TO = max; }
+  else {
+    var t = new Date(max + 'T00:00:00');
+    t.setDate(t.getDate() - (days - 1));
+    var iso = t.toISOString().slice(0, 10);
+    FROM = iso < d[0] ? d[0] : iso; TO = max;
+  }
+  document.getElementById('d-from').value = FROM;
+  document.getElementById('d-to').value = TO;
+  render();
+}
+
+/* ── віджети ── */
+function renderKpi(os) {
+  var all = os.length;
+  var sum = os.reduce(function (a, o) { return a + (o.amount || 0); }, 0);
+  var done = os.filter(function (o) { return o.group === 'done'; });
+  var dsum = done.reduce(function (a, o) { return a + (o.amount || 0); }, 0);
+  var cancel = os.filter(function (o) { return o.group === 'cancel'; }).length;
+  var h = '';
+  h += '<div class="kpi hot"><div class="lbl">Всі замовлення</div><div class="val">' +
+       nf(all) + '</div><div class="sub2">' + nf(sum) + ' ₴ на суму</div></div>';
+  h += '<div class="kpi"><div class="lbl">Успішні</div><div class="val">' + nf(done.length) +
+       ' <small>' + nf1(pct(done.length, all)) + '%</small></div>' +
+       '<div class="sub2">' + nf(dsum) + ' ₴ отримано</div></div>';
+  h += '<div class="kpi"><div class="lbl">Скасовані</div><div class="val">' + nf(cancel) +
+       ' <small>' + nf1(pct(cancel, all)) + '%</small></div>' +
+       '<div class="sub2">' + nf(all - done.length - cancel) + ' ще в обробці</div></div>';
+  h += '<div class="kpi"><div class="lbl">Середній чек</div><div class="val">' +
+       nf(all ? sum / all : 0) + ' <small>₴</small></div>' +
+       '<div class="sub2">по успішних ' + nf(done.length ? dsum / done.length : 0) + ' ₴</div></div>';
+  var days = {};
+  os.forEach(function (o) { if (o.date) days[o.date] = 1; });
+  var nd = Object.keys(days).length || 1;
+  h += '<div class="kpi"><div class="lbl">На день</div><div class="val">' + nf1(all / nd) +
+       ' <small>' + wOrd(all / nd) + '</small></div>' +
+       '<div class="sub2">' + nf(sum / nd) + ' ₴ на день · ' + nf(nd) + ' дн. з замовленнями</div></div>';
+  document.getElementById('kpis').innerHTML = h;
+}
+
+function renderStatus(os) {
+  var g = {done: 0, work: 0, cancel: 0};
+  os.forEach(function (o) { g[o.group] = (g[o.group] || 0) + 1; });
+  var t = os.length || 1;
+  document.getElementById('sbar').innerHTML =
+    '<i class="done" style="width:' + pct(g.done, t) + '%"></i>' +
+    '<i class="work" style="width:' + pct(g.work, t) + '%"></i>' +
+    '<i class="cancel" style="width:' + pct(g.cancel, t) + '%"></i>';
+  document.getElementById('slegend').innerHTML =
+    '<div><span class="k" style="background:var(--success)"></span>Успішні <b>' +
+      nf1(pct(g.done, t)) + '%</b> · ' + nf(g.done) + '</div>' +
+    '<div><span class="k" style="background:var(--warning)"></span>В обробці <b>' +
+      nf1(pct(g.work, t)) + '%</b> · ' + nf(g.work) + '</div>' +
+    '<div><span class="k" style="background:var(--danger)"></span>Скасовані <b>' +
+      nf1(pct(g.cancel, t)) + '%</b> · ' + nf(g.cancel) + '</div>';
+
+  var by = {};
+  os.forEach(function (o) {
+    var k = o.status || '(без статусу)';
+    if (!by[k]) by[k] = {n: 0, sum: 0, group: o.group};
+    by[k].n++; by[k].sum += o.amount || 0;
+  });
+  var rows = Object.keys(by).map(function (k) {
+    return {name: k, n: by[k].n, sum: by[k].sum, group: by[k].group};
+  }).sort(function (a, b) { return b.n - a.n; });
+  var GN = {done: 'успішні', work: 'в обробці', cancel: 'скасовані'};
+  var GC = {done: 'var(--success)', work: 'var(--warning)', cancel: 'var(--danger)'};
+  if (!rows.length) {
+    document.getElementById('t-status').innerHTML =
+      '<tbody><tr><td class="empty">За цей період замовлень немає.</td></tr></tbody>';
+  } else {
+    var h = '<thead><tr><th>Статус Розетки</th><th>Група</th><th>Замовлень</th>' +
+            '<th>Частка</th><th>Сума, ₴</th></tr></thead><tbody>';
+    rows.forEach(function (r) {
+      h += '<tr><td class="nm">' + esc(r.name) + '</td>' +
+           '<td style="color:' + GC[r.group] + '">' + GN[r.group] + '</td>' +
+           '<td>' + nf(r.n) + '</td><td>' + nf1(pct(r.n, t)) + '%</td>' +
+           '<td>' + nf(r.sum) + '</td></tr>';
+    });
+    h += '</tbody>';
+    document.getElementById('t-status').innerHTML = h;
+  }
+  document.getElementById('n-status').innerHTML =
+    'Групи рахує збирач за назвою статусу. Якщо Розетка заведе новий статус, він ' +
+    'потрапить у «в обробці» і буде видно в таблиці окремим рядком — щоб це не ' +
+    'загубилось у сумі.';
+}
+
+function bars(elId, axId, pairs, fmt) {
+  var el = document.getElementById(elId), ax = document.getElementById(axId);
+  if (!pairs.length) { el.innerHTML = '<div class="empty">Немає даних.</div>'; ax.innerHTML = ''; return; }
+  var max = 0;
+  pairs.forEach(function (p) { if (p[1] > max) max = p[1]; });
+  max = max || 1;
+  el.innerHTML = pairs.map(function (p) {
+    return '<div class="col"><span class="tip">' + fmtD(p[0]) + ' · ' + fmt(p[1]) +
+           '</span><i style="height:' + (p[1] / max * 100) + '%"></i></div>';
+  }).join('');
+  ax.innerHTML = '<span>' + fmtD(pairs[0][0]) + '</span><span>макс ' + fmt(max) +
+                 '</span><span>' + fmtD(pairs[pairs.length - 1][0]) + '</span>';
+}
+
+function renderChart(os) {
+  var d = {};
+  os.forEach(function (o) {
+    if (!o.date) return;
+    if (!d[o.date]) d[o.date] = {n: 0, s: 0};
+    d[o.date].n++; d[o.date].s += o.amount || 0;
+  });
+  var keys = Object.keys(d).sort();
+  bars('ch-orders', 'ax-orders', keys.map(function (k) { return [k, d[k].n]; }), nf);
+  bars('ch-sum', 'ax-sum', keys.map(function (k) { return [k, d[k].s]; }),
+       function (v) { return nf(v) + ' ₴'; });
+}
+
+function renderReason(os) {
+  var cancel = os.filter(function (o) { return o.group === 'cancel'; });
+  var by = {}, withR = 0;
+  cancel.forEach(function (o) {
+    var r = (o.reason || '').trim();
+    if (!r) return;
+    withR++; by[r] = (by[r] || 0) + 1;
+  });
+  var rows = Object.keys(by).map(function (k) { return {name: k, n: by[k]}; })
+    .sort(function (a, b) { return b.n - a.n; });
+  var el = document.getElementById('t-reason');
+  if (!rows.length) {
+    el.innerHTML = '<tbody><tr><td class="empty">' +
+      (cancel.length
+        ? 'Скасованих ' + nf(cancel.length) + ', але причину Rozetka не віддала ' +
+          'у жодному з них.'
+        : 'Скасованих замовлень за цей період немає.') + '</td></tr></tbody>';
+  } else {
+    var h = '<thead><tr><th>Причина</th><th>Замовлень</th><th>Частка скасувань</th></tr></thead><tbody>';
+    rows.forEach(function (r) {
+      h += '<tr><td class="nm">' + esc(r.name) + '</td><td>' + nf(r.n) + '</td><td>' +
+           nf1(pct(r.n, withR)) + '%</td></tr>';
+    });
+    h += '<tr class="sum"><td>Разом із причиною</td><td>' + nf(withR) + '</td><td>100,0%</td></tr></tbody>';
+    el.innerHTML = h;
+  }
+  document.getElementById('n-reason').innerHTML =
+    'Скасованих за період: <b>' + nf(cancel.length) + '</b>, із них причина вказана в <b>' +
+    nf(withR) + '</b>. Причину заповнює той, хто скасовує — покупець або менеджер, ' +
+    'тому порожніх тут завжди буде частина.';
+}
+
+function renderLead(os) {
+  var vals = os.filter(function (o) { return o.lead_days !== null && o.lead_days !== undefined; })
+               .map(function (o) { return o.lead_days; });
+  var el = document.getElementById('t-lead');
+  if (!vals.length) {
+    el.innerHTML = '<tbody><tr><td class="empty">Дат відвантаження в даних немає — ' +
+      'Rozetka не віддала поле, або ще жодне замовлення періоду не відправлено.</td></tr></tbody>';
+    document.getElementById('n-lead').textContent = '';
+    return;
+  }
+  var B = [[0,1,'0–1 день'],[2,3,'2–3 дні'],[4,7,'4–7 днів'],[8,14,'8–14 днів'],[15,9999,'15 днів і більше']];
+  var h = '<thead><tr><th>Строк від замовлення до відправки</th><th>Замовлень</th>' +
+          '<th>Частка</th></tr></thead><tbody>';
+  B.forEach(function (b) {
+    var n = vals.filter(function (v) { return v >= b[0] && v <= b[1]; }).length;
+    var bad = b[0] >= 8 && n;
+    h += '<tr><td' + (bad ? ' style="color:var(--warning)"' : '') + '>' + b[2] + '</td>' +
+         '<td>' + nf(n) + '</td><td>' + nf1(pct(n, vals.length)) + '%</td></tr>';
+  });
+  h += '</tbody>';
+  el.innerHTML = h;
+  var sorted = vals.slice().sort(function (a, b) { return a - b; });
+  var med = sorted[Math.floor(sorted.length / 2)];
+  var avg = vals.reduce(function (a, v) { return a + v; }, 0) / vals.length;
+  document.getElementById('n-lead').innerHTML =
+    'Порахованих замовлень: <b>' + nf(vals.length) + '</b> із ' + nf(os.length) +
+    ' — решта ще не відправлена або без дати. Середній строк <b>' + nf1(avg) +
+    '</b> дн., медіана <b>' + nf(med) + '</b> дн. Медіана чесніша за середнє: ' +
+    'одне замовлення, що зависло на місяць, тягне середнє, а медіану — ні.';
+}
+
+function renderItems(os) {
+  var by = {};
+  os.forEach(function (o) {
+    (o.items || []).forEach(function (it) {
+      var k = it.name || '(без назви)';
+      if (!by[k]) by[k] = {qty: 0, sum: 0, orders: 0};
+      by[k].qty += it.qty || 0;
+      by[k].sum += (it.price || 0) * (it.qty || 1);
+      by[k].orders++;
+    });
+  });
+  var rows = Object.keys(by).map(function (k) {
+    return {name: k, qty: by[k].qty, sum: by[k].sum, orders: by[k].orders};
+  }).sort(function (a, b) { return b.sum - a.sum; });
+  var el = document.getElementById('t-items');
+  if (!rows.length) {
+    el.innerHTML = '<tbody><tr><td class="empty">Позицій замовлень у даних немає — ' +
+      'Rozetka не віддала склад замовлення.</td></tr></tbody>';
+    document.getElementById('n-items').textContent = '';
+    return;
+  }
+  var tot = rows.reduce(function (a, r) { return a + r.sum; }, 0);
+  var h = '<thead><tr><th>Товар</th><th>Замовлень</th><th>Штук</th><th>Сума, ₴</th>' +
+          '<th>Частка</th></tr></thead><tbody>';
+  rows.slice(0, 25).forEach(function (r) {
+    h += '<tr><td class="nm">' + esc(r.name) + '</td><td>' + nf(r.orders) + '</td><td>' +
+         nf(r.qty) + '</td><td>' + nf(r.sum) + '</td><td>' + nf1(pct(r.sum, tot)) + '%</td></tr>';
+  });
+  h += '<tr class="sum"><td>Разом' + (rows.length > 25 ? ' (у таблиці перші 25 із ' +
+       nf(rows.length) + ')' : '') + '</td><td></td><td></td><td>' + nf(tot) +
+       '</td><td>100,0%</td></tr></tbody>';
+  el.innerHTML = h;
+  document.getElementById('n-items').innerHTML =
+    'Сортування за сумою. Позиції рахуються по всіх замовленнях періоду, разом зі ' +
+    'скасованими — щоб було видно, на чому найбільше зривається.';
+}
+
+function renderCabs() {
+  var sec = document.getElementById('cab-section');
+  var cabs = (DATA && DATA.cabinets) || [];
+  if (CAB !== 'all' || cabs.length < 2) { sec.style.display = 'none'; return; }
+  sec.style.display = '';
+  var h = '<thead><tr><th>Кабінет</th><th>Замовлень</th><th>Успішних</th><th>Апрув</th>' +
+          '<th>Скасовано</th><th>Сума, ₴</th><th>Сума успішних, ₴</th><th>Чек, ₴</th></tr></thead><tbody>';
+  var T = {n: 0, d: 0, c: 0, s: 0, ds: 0};
+  cabs.forEach(function (c) {
+    var os = (c.orders || []).filter(function (o) {
+      return (!FROM || o.date >= FROM) && (!TO || o.date <= TO);
+    });
+    var done = os.filter(function (o) { return o.group === 'done'; });
+    var canc = os.filter(function (o) { return o.group === 'cancel'; }).length;
+    var s = os.reduce(function (a, o) { return a + (o.amount || 0); }, 0);
+    var ds = done.reduce(function (a, o) { return a + (o.amount || 0); }, 0);
+    T.n += os.length; T.d += done.length; T.c += canc; T.s += s; T.ds += ds;
+    h += '<tr><td class="nm">' + esc(c.name) +
+         (c.error ? '<br><span style="color:var(--danger);font-size:11px">' +
+                    esc(c.error) + '</span>' : '') + '</td>' +
+         '<td>' + nf(os.length) + '</td><td>' + nf(done.length) + '</td>' +
+         '<td>' + nf1(pct(done.length, os.length)) + '%</td>' +
+         '<td>' + nf1(pct(canc, os.length)) + '%</td>' +
+         '<td>' + nf(s) + '</td><td>' + nf(ds) + '</td>' +
+         '<td>' + nf(os.length ? s / os.length : 0) + '</td></tr>';
+  });
+  h += '<tr class="sum"><td>Разом</td><td>' + nf(T.n) + '</td><td>' + nf(T.d) + '</td><td>' +
+       nf1(pct(T.d, T.n)) + '%</td><td>' + nf1(pct(T.c, T.n)) + '%</td><td>' + nf(T.s) +
+       '</td><td>' + nf(T.ds) + '</td><td>' + nf(T.n ? T.s / T.n : 0) + '</td></tr></tbody>';
+  document.getElementById('t-cabs').innerHTML = h;
+}
+
+function render() {
+  var os = orders();
+  var days = 0;
+  if (FROM && TO) {
+    days = Math.round((new Date(TO) - new Date(FROM)) / 86400000) + 1;
+  }
+  document.getElementById('p-info').textContent =
+    (FROM ? fmtD(FROM) + ' — ' + fmtD(TO) + ' · ' + days + ' дн.' : '—') +
+    ' · ' + nf(os.length) + ' ' + wOrd(os.length);
+  renderKpi(os); renderStatus(os); renderChart(os);
+  renderReason(os); renderLead(os); renderItems(os); renderCabs();
+}
+
+function problems() {
+  var box = document.getElementById('err-box'), p = [];
+  var cabs = (DATA && DATA.cabinets) || [];
+  cabs.forEach(function (c) {
+    if (c.error) {
+      p.push('<div class="warn">Кабінет <b>' + esc(c.name) + '</b> зібрався з помилкою: ' +
+             esc(c.error) + '</div>');
+    }
+  });
+  if (!cabs.length) {
+    p.push('<div class="err">У файлі немає жодного кабінету. Перевірте секрети ' +
+           '<code>ROZETKA_TOKEN_1…4</code> і лог збору.</div>');
+  }
+  var st = DATA && DATA.generated_at;
+  if (st) {
+    var age = Math.floor((Date.now() - Date.parse(String(st).replace(' ', 'T'))) / 86400000);
+    if (age >= 3) {
+      p.push('<div class="warn">Дані не оновлювались <b>' + age + '</b> дн. ' +
+             'Найчастіша причина — токен Розетки: він стає неактивним, якщо ним ' +
+             'не користуватись добу.</div>');
+    }
+  }
+  box.innerHTML = p.join('');
+}
+
+function init() {
+  [].forEach.call(document.querySelectorAll('.pbtn'), function (b) {
+    b.onclick = function () { setPeriod(parseInt(b.dataset.days, 10), b); };
+  });
+  ['d-from', 'd-to'].forEach(function (id) {
+    document.getElementById(id).onchange = function () {
+      FROM = document.getElementById('d-from').value || null;
+      TO = document.getElementById('d-to').value || null;
+      [].forEach.call(document.querySelectorAll('.pbtn'), function (b) {
+        b.classList.remove('active');
+      });
+      render();
+    };
+  });
+
+  fetch('rozetka_data.json?_=' + Date.now())
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(function (j) {
+      DATA = j;
+      document.getElementById('m-period').textContent =
+        fmtD(j.period_from) + ' — ' + fmtD(j.period_to);
+      document.getElementById('m-updated').textContent = j.generated_at || '—';
+      var d = allDates();
+      if (d.length) {
+        var f = document.getElementById('d-from'), t = document.getElementById('d-to');
+        f.min = t.min = d[0]; f.max = t.max = d[d.length - 1];
+      }
+      problems(); renderTabs();
+      setPeriod(0, document.querySelector('.pbtn[data-days="0"]'));
+    })
+    .catch(function (e) {
+      document.getElementById('err-box').innerHTML =
+        '<div class="err">Не вдалося завантажити <code>rozetka_data.json</code>: ' +
+        esc(e.message) + '. Збір Розетки ще не запускався або впав — подивіться лог ' +
+        'воркфлоу.</div>';
+    });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else { init(); }
+})();
+</script>
+</body>
+</html>

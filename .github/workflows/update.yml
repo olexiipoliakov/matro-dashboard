@@ -52,6 +52,30 @@ jobs:
           BITRIX_WEBHOOK_URL: ${{ secrets.BITRIX_WEBHOOK_URL }}
         run: python fetch_bitrix.py
 
+      # Чотири кабінети продавця Rozetka. Кабінет, для якого немає ні токена,
+      # ні пари логін-пароль, збирач просто пропускає — додати пʼятий можна
+      # одним рядком тут і одним у fetch_rozetka.py.
+      # Токен Розетки стає неактивним, якщо ним не користуватись добу, тому
+      # щоденний запуск — це ще й те, що тримає його живим.
+      - name: Run Rozetka fetch
+        continue-on-error: true
+        env:
+          # Секрети названо за прізвищем власника кабінету — так їх завели в
+          # GitHub. Збирач про прізвища нічого не знає, він читає
+          # ROZETKA_TOKEN_1..4, тому зіставлення робиться саме тут. Назва
+          # кабінету (ROZETKA_NAME_N) не секрет: це підпис на вкладці, і
+          # правити його зручніше прямо в цьому файлі.
+          ROZETKA_NAME_1: Казакова
+          ROZETKA_TOKEN_1: ${{ secrets.ROZETKA_KAZAKOVA_1 }}
+          ROZETKA_NAME_2: Полгородник
+          ROZETKA_TOKEN_2: ${{ secrets.ROZETKA_POLGORODNIK_2 }}
+          ROZETKA_NAME_3: Долгополова
+          ROZETKA_TOKEN_3: ${{ secrets.ROZETKA_DOLGOPOLOVA_3 }}
+          ROZETKA_NAME_4: Остапенко
+          ROZETKA_TOKEN_4: ${{ secrets.ROZETKA_OSTAPENKO_4 }}
+          ROZETKA_DAYS: ${{ secrets.ROZETKA_DAYS }}
+        run: python fetch_rozetka.py
+
       # Архів усієї історії CRM (bitrix_history.json) збирається окремим
       # воркфлоу — .github/workflows/history.yml.
 
@@ -84,6 +108,7 @@ jobs:
           git add images/ 2>/dev/null || true
           git add seo_data.json 2>/dev/null || true
           git add bitrix_data.json 2>/dev/null || true
+          git add rozetka_data.json 2>/dev/null || true
           git add audit_data.json 2>/dev/null || true
           git add feed_data.json 2>/dev/null || true
           if git diff --staged --quiet; then

@@ -206,6 +206,9 @@
   .seo .card-icon{background:rgba(50,216,255,.12);color:var(--seo)}
   .crm .card-icon{background:rgba(155,127,232,.15);color:var(--crm)}
   .audit .card-icon{background:rgba(94,231,176,.12);color:var(--audit)}
+  /* Rozetka — фірмовий зелений маркетплейсу, щоб картка впізнавалась одразу
+     і не зливалась із аудитом, у якого зелений свій, мʼятний. */
+  .rozetka .card-icon{background:rgba(47,208,122,.14);color:#2FD07A}
   .calls .card-icon{background:rgba(50,216,255,.12);color:var(--seo)}
   .card-id > div{min-width:0}
   .card-name{font-size:16px;font-weight:600}
@@ -257,6 +260,8 @@
   .seo .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(50,216,255,.3)}
   .crm .btn-primary{background:linear-gradient(90deg,var(--crm),var(--crm-2))}
   .crm .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(155,127,232,.35)}
+  .rozetka .btn-primary{background:linear-gradient(90deg,#2FD07A,#17B35F)}
+  .rozetka .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(47,208,122,.35)}
   .audit .btn-primary{background:linear-gradient(90deg,var(--audit),var(--audit-2))}
   .audit .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(94,231,176,.35)}
   .calls .btn-primary{background:linear-gradient(90deg,var(--seo),var(--seo-2))}
@@ -468,6 +473,30 @@
       <div class="card-cta">
         <span class="btn-primary">Відкрити аудит <i data-lucide="arrow-right"></i></span>
         <span class="updated-note" id="audit-updated"></span>
+      </div>
+    </a>
+
+    <a href="rozetka.html" class="glass rozetka" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top">
+        <div class="card-id">
+          <div class="card-icon"><i data-lucide="shopping-bag"></i></div>
+          <div><div class="card-name">Rozetka</div>
+            <div class="card-desc">Маркетплейс · <span id="roz-cabs">кабінети продавця</span></div></div>
+        </div>
+        <div class="card-badges">
+          <span class="trend-badge" id="roz-trend"></span>
+          <span class="card-tag" id="roz-tag">—</span>
+        </div>
+      </div>
+      <div class="stat-row" id="roz-stats">
+        <div class="stat"><div class="v" id="roz-orders">—</div><div class="l">Замовлень</div></div>
+        <div class="stat"><div class="v" id="roz-done">—</div><div class="l">Успішних</div></div>
+        <div class="stat"><div class="v" id="roz-cancel">—</div><div class="l">Скасовано</div></div>
+        <div class="stat"><div class="v" id="roz-sum">—</div><div class="l">Сума, ₴</div></div>
+      </div>
+      <div class="card-cta">
+        <span class="btn-primary">Відкрити Rozetka <i data-lucide="arrow-right"></i></span>
+        <span class="updated-note" id="roz-updated"></span>
       </div>
     </a>
   </div>
@@ -1184,11 +1213,51 @@ async function loadAudit(){
   }
 }
 
+// ── Rozetka ──
+// Картка показує останні 30 днів: на головній потрібен свіжий зріз, а не
+// підсумок за півроку. Весь період і розбивка по кабінетах — на сторінці.
+async function loadRozetka(){
+  const set = (id, v) => { const e = document.getElementById(id); if(e) e.textContent = v; };
+  try{
+    const res = await fetch('rozetka_data.json?_='+Date.now());
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const d = await res.json();
+    const cabs = d.cabinets || [];
+    const all = [];
+    cabs.forEach(c => (c.orders||[]).forEach(o => all.push(o)));
+    const dates = all.map(o=>o.date).filter(Boolean).sort();
+    if(!dates.length) throw new Error('порожньо');
+    const max = dates[dates.length-1];
+    const from = new Date(max+'T00:00:00');
+    from.setDate(from.getDate()-29);
+    const fromIso = from.toISOString().slice(0,10);
+    const os = all.filter(o => o.date >= fromIso);
+    const done = os.filter(o=>o.group==='done').length;
+    const canc = os.filter(o=>o.group==='cancel').length;
+    const sum  = os.reduce((a,o)=>a+(o.amount||0),0);
+    set('roz-orders', fmt(os.length));
+    set('roz-done',   fmt(done));
+    set('roz-cancel', os.length ? (canc/os.length*100).toFixed(1).replace('.',',')+'%' : '—');
+    set('roz-sum',    fmt(sum));
+    set('roz-cabs',   cabs.length + ' ' + (cabs.length===1?'кабінет':cabs.length<5?'кабінети':'кабінетів'));
+    set('roz-tag',    '30 днів');
+    set('roz-updated', d.generated_at ? 'Оновлено '+d.generated_at : '');
+    // Кабінет, який не зібрався, — це мовчазна дірка в сумі. Кажемо вголос.
+    const bad = cabs.filter(c=>c.error).length;
+    if(bad) set('roz-tag', bad+' кабінет(и) з помилкою');
+  }catch(e){
+    set('roz-tag','Немає даних');
+    ['roz-orders','roz-done','roz-cancel','roz-sum'].forEach(i=>set(i,'—'));
+    set('roz-updated','Збір Розетки ще не запускався');
+  }
+}
+
 loadCalls();
 loadSMM();
 loadSEO();
 loadCRM();
 loadAudit();
+loadRozetka();
 </script>
 <script src="kpi-trend.js?v=3"></script>
 
