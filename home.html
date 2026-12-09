@@ -180,7 +180,13 @@
   .calls-online.offline .dot{background:var(--ink-dim);box-shadow:none;animation:none}
   /* Карток у сітці непарна кількість — остання розтягується на обидві
      колонки, щоб поруч із нею не лишалось порожнє місце. */
-  @media(min-width:901px){ .grid2 > :last-child{grid-column:1 / -1} }
+  /* Остання картка розтягується на обидві колонки ТІЛЬКИ коли вона сама
+     лишилась у ряду. Раніше тут був просто :last-child — при непарній
+     кількості карток це виглядало правильно, а щойно додали шосту
+     (Rozetka), вона поїхала на всю ширину, хоч поруч було вільне місце.
+     :nth-child(odd) робить правило самовиправним: додасться сьома — знову
+     розтягнеться вона, і правити нічого не доведеться. */
+  @media(min-width:901px){ .grid2 > :last-child:nth-child(odd){grid-column:1 / -1} }
 
   .glass{
     background:rgba(16,21,34,.82); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
