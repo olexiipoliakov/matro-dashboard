@@ -120,6 +120,12 @@ ACTION_LABEL = {
 OUT = Path(__file__).parent / "data.json"
 BASE = f"https://graph.facebook.com/{API_VERSION}"
 
+# Швидкий режим: тільки цифри кампаній по днях, без оголошень і картинок.
+# Повний прогон займав понад годину, і левова частка — саме банери: тисяча
+# оголошень, превʼю пачками й завантаження кожної нової картинки окремим
+# запитом. Цифри кампаній — два запити на кабінет.
+FAST = "--fast" in sys.argv
+
 
 def _get(url, params, tries=4):
     last = ""
@@ -468,6 +474,46 @@ def download_images(banners):
         b["image"] = f"images/{fname}"
 
 
+def _write(out_path, account_name, daily, banners, cur_sign, cur_code, label, fast):
+    """Запис файлу кабінету. Один шлях для повного й швидкого збору —
+    щоб формат не розʼїхався між режимами: сторінка читає той самий файл
+    і не повинна знати, яким прогоном він зроблений."""
+    dates = sorted({d["date"] for d in daily if d["date"]})
+    period = f"{dates[0]} — {dates[-1]}" if dates else DATE_PRESET
+    out = {
+        "generated_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "source": "Meta Marketing API",
+        # Підпис кабінету прямо в даних: сторінка порівнює його з назвою
+        # вкладки й кричить, якщо у файлі лежить чужий кабінет. Без підпису
+        # сторінка не має жодного способу відрізнити цифри Plume від Matro.
+        "account": account_name,
+        "account_id": ACCOUNT_ID,
+        **token_info(),
+        "period": period,
+        "currency": cur_sign,
+        "currency_code": cur_code,
+        # Коли банери взято з попереднього файлу, вони старші за цифри
+        # кампаній. Сторінка має про це сказати, а не видавати вчорашнє за
+        # сьогоднішнє, тому позначку кладемо в сам файл.
+        "banners_stale": bool(fast and banners),
+        "daily": daily,
+        "banners": banners,
+    }
+    # Запис через тимчасовий файл: сторінка не прочитає напівзаписаний JSON.
+    tmp = out_path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, out_path)
+
+    print(f"\n{label}✓ {out_path.name} готов: строк день×кампания {len(daily)}, "
+          f"баннеров {len(banners)}{' (з попереднього збору)' if fast else ''}")
+    if not fast:
+        with_img = sum(1 for b in banners if b.get("image"))
+        print(f"  Баннеров с картинкой: {with_img} из {len(banners)}")
+        if with_img == 0 and banners:
+            print("  ⚠ Картинки не пришли. Возможно, токену не хватает прав на креативы.")
+    return True
+
+
 def build(account_id=None, out_path=None, account_name="", access_token=None):
     global ACCOUNT_ID, OUT, ACCESS_TOKEN
     if account_id:
@@ -522,9 +568,33 @@ def build(account_id=None, out_path=None, account_name="", access_token=None):
             "budget_type": info.get("budget_type", ""),
         })
 
-    # 2) баннеры (объявления) — АГРЕГАТ за период с точными результатами.
-    # Без разбивки по дням: Meta корректно отдаёт actions только на агрегате,
-    # подневная разбивка по объявлениям рассыпает конверсии и даёт нули.
+    # 2) баннери (оголошення) — АГРЕГАТ за період із точними результатами.
+    # Без розбивки по днях: Meta коректно віддає actions лише на агрегаті,
+    # поденна розбивка по оголошеннях розсипає конверсії й дає нулі.
+    #
+    # ШВИДКИЙ РЕЖИМ (--fast) пропускає весь цей блок. Саме він і з'їдає
+    # більшу частину часу: статистика по тисячі оголошень, потім превʼю
+    # пачками по 30, потім завантаження кожної нової картинки окремим
+    # запитом. Цифри кампаній по днях — це два запити на кабінет, і вони
+    # оновлюються за секунди.
+    #
+    # Головне: у швидкому режимі банери НЕ обнуляються, а беруться з
+    # попереднього файлу. Інакше збір раз на три години стирав би вкладку
+    # «Банери» до наступного нічного повного прогону — і це виглядало б як
+    # поломка, а не як економія часу.
+    if FAST:
+        banners = []
+        try:
+            prev = json.loads(OUT.read_text(encoding="utf-8"))
+            banners = prev.get("banners") or []
+        except (OSError, ValueError):
+            pass
+        print(f"{label}→ Швидкий режим: оголошення й картинки пропускаю, "
+              f"банери лишаю з попереднього збору ({len(banners)} шт.)")
+        return _write(out_path=OUT, account_name=account_name, daily=daily,
+                      banners=banners, cur_sign=cur_sign, cur_code=cur_code,
+                      label=label, fast=True)
+
     print(f"{label}→ Тяну статистику по объявлениям (за период)…")
     ads_raw = insights("ad",
                         "ad_id,ad_name,campaign_id,campaign_name,spend,actions,ctr")
@@ -575,37 +645,13 @@ def build(account_id=None, out_path=None, account_name="", access_token=None):
     print(f"{label}→ Скачиваю картинки баннеров локально…")
     download_images(banners)
 
-    dates = sorted({d["date"] for d in daily if d["date"]})
-    period = f"{dates[0]} — {dates[-1]}" if dates else DATE_PRESET
-
-    out = {
-        "generated_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
-        "source": "Meta Marketing API",
-        # Підпис кабінету прямо в даних: сторінка порівнює його з назвою
-        # вкладки й кричить, якщо у файлі лежить чужий кабінет. Без підпису
-        # сторінка не має жодного способу відрізнити цифри Plume від Matro.
-        "account": account_name,
-        "account_id": ACCOUNT_ID,
-        **token_info(),
-        "period": period,
-        "currency": cur_sign,
-        "currency_code": cur_code,
-        "daily": daily,
-        "banners": banners,
-    }
-    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
-
-    print(f"\n{label}✓ {OUT.name} готов: строк день×кампания {len(daily)}, баннеров {len(banners)}")
-    with_img = sum(1 for b in banners if b.get("image"))
-    print(f"  Баннеров с картинкой: {with_img} из {len(banners)}")
-    sample = next((b["image"] for b in banners if b.get("image")), "")
-    if sample:
-        print(f"  Пример ссылки на превью: {sample[:90]}…")
-    if with_img == 0:
-        print("  ⚠ Картинки не пришли. Возможно, токену не хватает прав на креативы.")
     print(f"\n  {label}Какая цель определена у каждой кампании:")
     for name, g in sorted(goal_used.items()):
         print(f"   - {name}  →  {GOAL_LABEL.get(g, g or '(авто)')}")
+
+    return _write(out_path=OUT, account_name=account_name, daily=daily,
+                  banners=banners, cur_sign=cur_sign, cur_code=cur_code,
+                  label=label, fast=False)
 
 
 # Кабінети, які впали з першого разу. Наприкінці прогону пробуємо ще раз:
@@ -685,10 +731,14 @@ if __name__ == "__main__":
             # кабінет. Діагностика з Render (/api/meta/probe) показала, що
             # той самий запит проходить без проблем, коли перед ним нічого
             # важкого не було.
-            pause_s = 240
-            print(f"\n⏸  Пауза {pause_s}с перед Matro (ліміт запитів Meta рахується на додаток, "
-                  f"а Plume перед цим зробив їх тисячі)…")
-            time.sleep(pause_s)
+            # Пауза потрібна рівно через ту тисячу запитів превʼю. У
+            # швидкому режимі їх немає взагалі — два запити на кабінет у
+            # ліміт не впираються, і чекати нема за чим.
+            pause_s = 0 if FAST else 240
+            if pause_s:
+                print(f"\n⏸  Пауза {pause_s}с перед Matro (ліміт запитів Meta рахується на додаток, "
+                      f"а Plume перед цим зробив їх тисячі)…")
+                time.sleep(pause_s)
             if not run_account("АККАУНТ 2: Matro",
                                account_id=ACCOUNT_ID_2,
                                out_path=Path(__file__).parent / "data2.json",
@@ -713,9 +763,10 @@ if __name__ == "__main__":
                   f"перезаписано.")
             ok = False
         else:
-            pause_s = 120
-            print(f"\n⏸  Пауза {pause_s}с перед {ACCOUNT_NAME_3} (ліміт запитів Meta)…")
-            time.sleep(pause_s)
+            pause_s = 0 if FAST else 120
+            if pause_s:
+                print(f"\n⏸  Пауза {pause_s}с перед {ACCOUNT_NAME_3} (ліміт запитів Meta)…")
+                time.sleep(pause_s)
             if not run_account(f"АККАУНТ 3: {ACCOUNT_NAME_3}",
                                account_id=ACCOUNT_ID_3,
                                out_path=Path(__file__).parent / "data3.json",
@@ -731,7 +782,7 @@ if __name__ == "__main__":
         if FAILED:
             retry = list(FAILED)
             FAILED.clear()
-            cool = 420
+            cool = 60 if FAST else 420
             print(f"\n⏸  Не зібралось кабінетів: {len(retry)}. Чекаю {cool}с і "
                   f"пробую ще раз — ліміт запитів Meta до того часу відпустить…")
             time.sleep(cool)

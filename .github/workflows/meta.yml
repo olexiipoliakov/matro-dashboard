@@ -1,0 +1,99 @@
+name: Update Meta Ads Data
+
+# Meta винесено в окремий воркфлоу, бо повний збір іде понад годину, і доки
+# він крутився всередині update.yml, разом із ним чекали Bitrix, Rozetka,
+# SEO, аудит і — головне — крок коміту. Тобто свіжі дані CRM лежали
+# готовими 65 хвилин і нікуди не їхали. Тепер update.yml закінчується за
+# три хвилини, а Meta доїжджає своїм коміtом і нікого не тримає.
+#
+# Чому довго саме Meta: тисяча оголошень, превʼю пачками по 30, окремий
+# запит на кожну нову картинку, плюс паузи між кабінетами — ліміт запитів
+# Meta рахується на ДОДАТОК, і другий кабінет після першого впирається в
+# нього, якщо не дати ліміту відпустити.
+
+on:
+  schedule:
+    # Повний збір — уночі, коли нікому не заважає. 03:17 UTC (05:17 Київ):
+    # хвилина навмисно не кругла, на :00 у GitHub черга і старт зсувається.
+    - cron: '17 3 * * *'
+    # Швидкий збір удень — лише цифри кампаній по днях, без банерів і
+    # картинок. Іде хвилини, тож можна часто.
+    - cron: '41 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      fast:
+        description: 'Швидкий збір (без банерів і картинок)'
+        type: boolean
+        default: false
+
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Година з гаком — це норма для повного прогону, але не нескінченність:
+    # якщо Meta зависне на лімітах, краще впасти, ніж жерти хвилини раннера.
+    timeout-minutes: 110
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      # Який режим: нічний cron — повний, денний — швидкий. Запуск руками
+      # бере те, що вибрали в формі.
+      - name: Вибрати режим
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "${{ github.event.schedule }}" = "17 3 * * *" ]; then
+              echo "args=" >> "$GITHUB_OUTPUT"
+            else
+              echo "args=--fast" >> "$GITHUB_OUTPUT"
+            fi
+          elif [ "${{ inputs.fast }}" = "true" ]; then
+            echo "args=--fast" >> "$GITHUB_OUTPUT"
+          else
+            echo "args=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Meta Ads fetch
+        env:
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          META_ACCESS_TOKEN_MATRO: ${{ secrets.META_ACCESS_TOKEN_MATRO }}
+          META_ACCOUNT_ID: ${{ secrets.META_ACCOUNT_ID }}
+          META_ACCOUNT_ID_2: ${{ secrets.META_ACCOUNT_ID_2 }}
+          META_ACCOUNT_ID_3: ${{ secrets.META_ACCOUNT_ID_3 }}
+          META_ACCESS_TOKEN_3: ${{ secrets.META_ACCESS_TOKEN_3 }}
+          META_ACCOUNT_NAME_3: ${{ secrets.META_ACCOUNT_NAME_3 }}
+        run: python fetch_meta.py ${{ steps.mode.outputs.args }}
+
+      # Коміт робимо навіть якщо збір упав на одному з кабінетів: решта
+      # кабінетів уже зібрана, і класти їх у смітник через чужу помилку
+      # немає сенсу.
+      - name: Commit Meta data
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data.json data2.json data3.json 2>/dev/null || true
+          git add images/ 2>/dev/null || true
+          if git diff --staged --quiet; then
+            echo "даних Meta без змін — коміт не потрібен"
+            exit 0
+          fi
+          git commit -m "Update Meta data $(date +'%Y-%m-%d %H:%M')"
+          # Паралельно може пушити update.yml — тому не здаємось із першого разу.
+          for i in 1 2 3; do
+            git push && exit 0
+            git pull --rebase
+          done
+          echo "::error::дані Meta зібрано, але запушити не вдалося за 3 спроби"
+          exit 1
