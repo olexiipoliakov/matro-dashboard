@@ -26,7 +26,10 @@ var PAGES = [
   {href: 'managers.html',  label: 'Менеджери'},
   {href: 'ringostat.html', label: 'Дзвінки'},
   {href: 'rozetka.html',   label: 'Rozetka'},
-  {href: 'audit.html',     label: 'Аудит'}
+  {href: 'audit.html',     label: 'Аудит'},
+  // Без .html: це не файл, а маршрут Flask (/dumping) — сторінку віддає
+  // окремий обробник, бо в неї свій, вужчий доступ.
+  {href: '/dumping',       label: 'Демпінг'}
 ];
 
 // Поріг свіжості в хвилинах у кожного свій, бо джерела живуть із різною
@@ -151,10 +154,17 @@ function currentFile() {
   return p || 'home.html';
 }
 
+// Посилання в списку бувають двох видів: файл (home.html) і маршрут
+// сервера (/dumping). Порівнюємо без початкового слеша, щоб підсвітка
+// працювала для обох.
+function isHere(href, here) {
+  return href.replace(/^\//, '') === here;
+}
+
 function build() {
   var here = currentFile();
   var links = PAGES.map(function (p) {
-    var on = p.href === here ? ' class="on"' : '';
+    var on = isHere(p.href, here) ? ' class="on"' : '';
     return '<a href="' + p.href + '"' + on + '>' + esc(p.label) + '</a>';
   }).join('');
   var dots = SYS.map(function (s) {
@@ -166,7 +176,7 @@ function build() {
   // Той самий список двічі: у рядку для великого екрана і в випадайці
   // для телефона. Генерується з одного PAGES, тож розійтись вони не можуть.
   var drop = PAGES.map(function (p) {
-    var on = p.href === here ? ' class="on"' : '';
+    var on = isHere(p.href, here) ? ' class="on"' : '';
     return '<a href="' + p.href + '"' + on + '>' + esc(p.label) + '</a>';
   }).join('');
 

@@ -55,16 +55,74 @@ AUTH_EPOCH = os.environ.get("AUTH_EPOCH", "1").strip()
 VOICE_USER = os.environ.get("VOICE_USER", "voice").strip()
 VOICE_PASS = os.environ.get("VOICE_PASSWORD", "")
 
+# ── Особисті логіни співробітників ───────────────────────────────────────
+#
+# До цього в дашборді було два ключі на весь будинок: «все» і «озвучка».
+# Коли сторінкою користується одна людина, цього досить. Щойно на сторінці
+# з'являються записи «хто подзвонив» — ні: під спільним паролем автор
+# кожного запису довелось би питати, а на питання «хто ти?» завжди
+# відповідають як зручніше.
+#
+# Формат змінної STAFF_USERS — JSON-масив:
+#
+#   [{"user":"ira","pass":"...","name":"Ірина","scope":"dumping"}]
+#
+# scope — що саме відкриває цей вхід. Поки що єдина область, крім "all" і
+# "voice", це "dumping": сторінка роботи з демпінгом і більше нічого. Людина
+# з цим входом не бачить ні CRM, ні сум, ні реклами.
+#
+# Чому JSON, а не «логін:пароль через кому»: у паролях бувають і двокрапка,
+# і кома, і тоді такий рядок розбирається тихо й неправильно.
+STAFF_SCOPES = ("dumping",)
+
+
+def _parse_staff(raw):
+    """Список співробітників зі змінної середовища. Крива змінна не має
+    ронити сервер: краще лишитись без особистих входів, ніж без дашборду."""
+    raw = (raw or "").strip()
+    if not raw:
+        return []
+    try:
+        items = json.loads(raw)
+    except Exception as e:
+        print(f"[auth] STAFF_USERS не розібрався ({type(e).__name__}) — особисті входи вимкнені",
+              flush=True)
+        return []
+    out = []
+    for it in items if isinstance(items, list) else []:
+        if not isinstance(it, dict):
+            continue
+        u = str(it.get("user", "")).strip()
+        p = str(it.get("pass", ""))
+        sc = str(it.get("scope", "dumping")).strip() or "dumping"
+        if not u or not p or sc not in STAFF_SCOPES:
+            print(f"[auth] пропускаю запис STAFF_USERS: user={u!r} scope={sc!r}", flush=True)
+            continue
+        out.append({"user": u, "pass": p, "scope": sc,
+                    "name": str(it.get("name", "")).strip() or u})
+    return out
+
+
+STAFF = _parse_staff(os.environ.get("STAFF_USERS", ""))
+
 COOKIE_NAME = "matro_session"
 SESSION_DAYS = 30
 
 # Підпис cookie. Окрему змінну під секрет не заводимо: ключ — похідна від
 # пароля, тому зміна пароля автоматично означає «розлогінити всіх». Сам
 # пароль у cookie не потрапляє, тільки підпис, з якого його не відновити.
+#
+# Паролі співробітників теж входять у ключ. Побічний ефект: коли додаєш або
+# міняєш людину в STAFF_USERS, разом з нею розлогінюються всі. Це свідомий
+# обмін — зате звільнену людину справді видно як звільнену в ту ж хвилину,
+# а не через тридцять днів, коли протухне її cookie.
 _signer = None
 if DASH_PASS or VOICE_PASS:
+    _staff_key = "|".join(f"{s['user']}:{s['pass']}" for s in STAFF)
     _signer = URLSafeTimedSerializer(
-        hashlib.sha256(f"matro-dash|{AUTH_EPOCH}|{DASH_PASS}|{VOICE_PASS}".encode()).hexdigest(),
+        hashlib.sha256(
+            f"matro-dash|{AUTH_EPOCH}|{DASH_PASS}|{VOICE_PASS}|{_staff_key}".encode()
+        ).hexdigest(),
         salt="dashboard-login",
     )
 
@@ -77,17 +135,26 @@ def _eq(a, b):
 
 
 def check_login(username, password):
-    """Яку частину дашборду відкриває ця пара: "all", "voice" або None."""
+    """Хто це. Повертає {"scope","name","user"} або None.
+
+    Порівнюємо з усіма записами, не виходячи на першому збігу: вихід
+    раніше часу — це різниця в часі відповіді, по якій можна перебирати
+    логіни.
+    """
     u = (username or "").strip()
+    found = None
     if DASH_PASS and _eq(u, DASH_USER) and _eq(password, DASH_PASS):
-        return "all"
+        found = {"scope": "all", "name": "Олексій", "user": DASH_USER}
     if VOICE_PASS and _eq(u, VOICE_USER) and _eq(password, VOICE_PASS):
-        return "voice"
-    return None
+        found = found or {"scope": "voice", "name": "Озвучка", "user": VOICE_USER}
+    for s in STAFF:
+        if _eq(u, s["user"]) and _eq(password, s["pass"]):
+            found = found or {"scope": s["scope"], "name": s["name"], "user": s["user"]}
+    return found
 
 
-def current_scope():
-    """Що дозволяє cookie цього запиту. None — не залогінений."""
+def current_identity():
+    """Хто прийшов із цим cookie. None — не залогінений."""
     token = request.cookies.get(COOKIE_NAME, "")
     if not token or not _signer:
         return None
@@ -97,7 +164,15 @@ def current_scope():
         # Прострочена, підроблена або підписана старим паролем — все одно
         # «не залогінений», різниці для нас немає.
         return None
-    return data.get("s") if isinstance(data, dict) else None
+    if not isinstance(data, dict) or not data.get("s"):
+        return None
+    return {"scope": data.get("s"), "name": data.get("n", ""), "user": data.get("u", "")}
+
+
+def current_scope():
+    """Що дозволяє cookie цього запиту. None — не залогінений."""
+    who = current_identity()
+    return who["scope"] if who else None
 
 
 def _is_navigation():
@@ -132,6 +207,27 @@ def requires_auth(f):
             return f(*args, **kwargs)
         return _deny()
     return decorated
+
+
+def requires_scope(*scopes):
+    """Пускає власника вказаної області — і завжди пускає "all".
+
+    Окремий декоратор, а не прапорець у requires_auth: так у коді видно,
+    що саме відкрито вужчому входу, і ненавмисно розширити доступ однією
+    правкою не вийде.
+    """
+    allowed = set(scopes) | {"all"}
+
+    def wrap(f):
+        @wraps(f)
+        def decorated(*args, **kwargs):
+            if not DASH_PASS:
+                return Response("DASHBOARD_PASSWORD не задано на сервері.", 500)
+            if current_scope() in allowed:
+                return f(*args, **kwargs)
+            return _deny()
+        return decorated
+    return wrap
 
 # ── Фонові прогони fetch-скриптів ────────────────────────────────────────
 # Остання доля кожного скрипта: {назва: {ok, code, finished_at, note}}.
@@ -604,6 +700,11 @@ def login():
     scope = current_scope()
     if scope == "all":
         return redirect(nxt, code=302)
+    # Вузький вхід, який уже залогінений, але потрапив на закриту для нього
+    # сторінку, повертаємо на його власну. Інакше людина бачить форму входу
+    # одразу після того, як щойно увійшла, і вирішує, що пароль не працює.
+    if scope == "dumping":
+        return redirect("/dumping", code=302)
 
     if request.method == "GET":
         return _login_page(nxt=nxt)
@@ -613,22 +714,32 @@ def login():
         return _login_page("Слишком много попыток. Попробуйте через 15 минут.", nxt, 429,
                            request.form.get("username", ""))
 
-    got = check_login(request.form.get("username", ""), request.form.get("password", ""))
-    if not got:
+    who = check_login(request.form.get("username", ""), request.form.get("password", ""))
+    if not who:
         _note_fail(ip)
         print(f"[login] невдалий вхід: {ip}", flush=True)
         return _login_page("Неверный логин или пароль.", nxt, 401,
                            request.form.get("username", ""))
 
-    # Актор зі своїм паролем не має куди йти, крім сторінки озвучки.
-    target = nxt if got == "all" else (f"/voice/{VOICE_KEY}/" if VOICE_KEY else "/login")
+    got = who["scope"]
+    # Вузький вхід веде рівно на свою сторінку: актору нема куди йти, крім
+    # озвучки, менеджеру з демпінгу — крім /dumping. Якщо людина прийшла за
+    # посиланням кудись ще, воно просто ігнорується, а не дає 403 на порожню
+    # сторінку.
+    HOME_FOR = {
+        "all": None,
+        "voice": f"/voice/{VOICE_KEY}/" if VOICE_KEY else "/login",
+        "dumping": "/dumping",
+    }
+    target = nxt if got == "all" else HOME_FOR.get(got, "/login")
     if got == "voice" and not nxt.startswith("/voice/"):
         nxt = target
-    print(f"[login] вхід ({got}): {ip}", flush=True)
+    print(f"[login] вхід ({got}, {who['user']}): {ip}", flush=True)
 
     resp = redirect(nxt if got == "all" else target, code=302)
     resp.set_cookie(
-        COOKIE_NAME, _signer.dumps({"s": got, "t": int(time.time())}),
+        COOKIE_NAME,
+        _signer.dumps({"s": got, "n": who["name"], "u": who["user"], "t": int(time.time())}),
         max_age=SESSION_DAYS * 86400, httponly=True, samesite="Lax",
         # Прапорець secure тільки на https: на Render TLS знімає проксі, тому
         # дивимось на X-Forwarded-Proto, а не на схему самого запиту. Локально
@@ -820,6 +931,105 @@ def shop_public(key, filename):
     resp.headers["X-Robots-Tag"] = "noindex, nofollow"
     resp.headers["Cache-Control"] = "no-store"
     return resp
+
+
+# ── Демпінг: магазини, задачі й дзвінки ──────────────────────────────────
+#
+# Ціни відстежує зовнішній сервіс. Тут живе те, чого він не знає: кому
+# подзвонили, коли і що відповіли.
+#
+# Сторінка самодостатня — свої стилі, своя шапка, без nav.js. Не з любові до
+# копіпасту, а тому що людина з входом "dumping" не має доступу до решти
+# файлів дашборду: спільна шапка в неї просто не завантажилась би й дала б
+# 401 замість сторінки.
+import dumping_store
+
+
+def _dump_author():
+    who = current_identity() or {}
+    return who.get("name") or who.get("user") or ""
+
+
+def _dump_call(fn, *a, **kw):
+    """Один обгортач на всі записи: помилку сховища людина має бачити
+    текстом, інакше «зберіг» і «не зберіг» виглядають однаково."""
+    try:
+        return jsonify({"ok": True, "result": fn(*a, **kw)})
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+    except dumping_store.StorageError as e:
+        return jsonify({"ok": False, "error": str(e)}), 503
+    except Exception as e:
+        print(f"[dumping] {type(e).__name__}: {e}", flush=True)
+        return jsonify({"ok": False, "error": f"Помилка сервера: {type(e).__name__}"}), 500
+
+
+@app.route("/dumping")
+@requires_scope("dumping")
+def dumping_page():
+    return send_from_directory(BASE_DIR, "dumping.html")
+
+
+@app.route("/api/dumping/state")
+@requires_scope("dumping")
+def dumping_state():
+    who = current_identity() or {}
+    return jsonify({
+        **dumping_store.get_state(),
+        "summary": dumping_store.summary(),
+        "me": {"name": who.get("name", ""), "scope": who.get("scope", "")},
+    })
+
+
+@app.route("/api/dumping/shop", methods=["POST"])
+@requires_scope("dumping")
+def dumping_shop():
+    d = request.get_json(silent=True) or {}
+    return _dump_call(
+        dumping_store.save_shop,
+        shop_id=(d.get("id") or "").strip(),
+        name=d.get("name", ""), site=d.get("site", ""),
+        person=d.get("person", ""), phone=d.get("phone", ""),
+        shop_status=(d.get("status") or "new").strip(),
+        note=d.get("note", ""), author=_dump_author())
+
+
+@app.route("/api/dumping/shop/archive", methods=["POST"])
+@requires_scope("dumping")
+def dumping_shop_archive():
+    d = request.get_json(silent=True) or {}
+    return _dump_call(dumping_store.archive_shop,
+                      (d.get("id") or "").strip(),
+                      bool(d.get("archived", True)))
+
+
+@app.route("/api/dumping/task", methods=["POST"])
+@requires_scope("dumping")
+def dumping_task():
+    d = request.get_json(silent=True) or {}
+    return _dump_call(dumping_store.add_task,
+                      (d.get("shop_id") or "").strip(),
+                      d.get("text", ""), d.get("due", ""), _dump_author())
+
+
+@app.route("/api/dumping/task/close", methods=["POST"])
+@requires_scope("dumping")
+def dumping_task_close():
+    d = request.get_json(silent=True) or {}
+    return _dump_call(dumping_store.close_task,
+                      (d.get("id") or "").strip(),
+                      bool(d.get("done", True)))
+
+
+@app.route("/api/dumping/call", methods=["POST"])
+@requires_scope("dumping")
+def dumping_call():
+    d = request.get_json(silent=True) or {}
+    return _dump_call(dumping_store.add_call,
+                      (d.get("shop_id") or "").strip(),
+                      (d.get("result") or "other").strip(),
+                      d.get("comment", ""), _dump_author(),
+                      d.get("next_text", ""), d.get("next_due", ""))
 
 
 @app.route("/<path:filename>")

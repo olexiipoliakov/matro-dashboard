@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Демпінг · Matro</title>
+<link rel="icon" href="favicon.ico">
+<!--
+  Сторінка роботи з демпінгом.
+
+  Ціни відстежує окремий сервіс — сюди менеджер заносить те, чого той
+  сервіс не знає: кому подзвонив, коли і що відповіли. Головне питання,
+  на яке сторінка має відповідати з порога, одне: кому дзвонити сьогодні.
+  Тому зверху не графіки, а три числа — прострочено, на сьогодні,
+  загубились — і список, уже відсортований так, що згори те, що горить.
+
+  Сторінка самодостатня: свої стилі, своя шапка, жодних зовнішніх файлів.
+  У менеджера вхід із областю "dumping", і решту файлів дашборду сервер
+  йому не віддає — спільна шапка nav.js тут просто отримала б 401.
+-->
+<style>
+  :root{
+    --bg:#070B14; --card:rgba(16,21,34,.82);
+    --border:rgba(255,255,255,.06); --border-strong:rgba(255,255,255,.14);
+    --ink:#F7F8FB; --ink-soft:#95A0BF; --ink-dim:#5A6A8A;
+    --accent:#FF8C42; --accent-2:#FF6B35;
+    --success:#27E37A; --warning:#FFC84D; --danger:#FF5E6C; --info:#32D8FF;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--bg)}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.5;
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1280px;margin:0 auto;padding:20px 24px 64px}
+  a{color:inherit}
+
+  /* ── шапка ── */
+  .cap{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;
+    background:rgba(16,21,34,.92);border:1px solid var(--border);margin-bottom:18px}
+  .cap .lg{font-size:16px;font-weight:700;letter-spacing:-.4px}
+  .cap .lg i{color:var(--accent);font-style:normal}
+  .cap .ttl{font-size:13px;color:var(--ink-soft);padding-left:12px;
+    border-left:1px solid var(--border)}
+  .cap .sp{flex:1}
+  .cap .me{font-size:12.5px;color:var(--ink-soft);white-space:nowrap}
+  .cap .me b{color:var(--ink);font-weight:600}
+  .cap .out{font-size:12px;color:var(--ink-dim);text-decoration:none;
+    border:1px solid var(--border);border-radius:10px;padding:7px 11px;
+    transition:color 150ms,border-color 150ms}
+  .cap .out:hover{color:var(--ink);border-color:var(--border-strong)}
+
+  /* ── плитки ── */
+  .tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:18px}
+  .tile{background:var(--card);border:1px solid var(--border);border-radius:14px;
+    padding:14px 16px;cursor:pointer;text-align:left;font:inherit;color:inherit;
+    transition:border-color 160ms}
+  .tile:hover{border-color:var(--border-strong)}
+  .tile.on{border-color:var(--accent);background:rgba(255,140,66,.07)}
+  .tile .l{font-size:11.5px;color:var(--ink-soft);margin-bottom:6px}
+  .tile .v{font-size:25px;font-weight:700;letter-spacing:-.6px;line-height:1.1}
+  .tile.red .v{color:var(--danger)} .tile.yel .v{color:var(--warning)}
+  .tile.grn .v{color:var(--success)} .tile.dim .v{color:var(--ink-soft)}
+
+  /* ── панель дій ── */
+  .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .btn{font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+    border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--ink-soft);
+    border-radius:11px;padding:9px 15px;transition:all 160ms;white-space:nowrap}
+  .btn:hover:not(:disabled){color:var(--ink);border-color:var(--border-strong)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.main{background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#fff;border-color:transparent}
+  .btn.main:hover:not(:disabled){filter:brightness(1.08);color:#fff}
+  .btn.sm{font-size:12px;padding:5px 10px;border-radius:9px}
+  .search{flex:1;min-width:160px;font:inherit;font-size:13px;color:var(--ink);
+    background:rgba(255,255,255,.03);border:1px solid var(--border);
+    border-radius:11px;padding:9px 13px;outline:none;transition:border-color 160ms}
+  .search:focus{border-color:rgba(255,140,66,.4)}
+
+  /* ── повідомлення ── */
+  .msg{font-size:12.5px;line-height:1.55;border-radius:12px;padding:11px 14px;
+    margin-bottom:14px;border:1px solid}
+  .msg.warn{color:var(--warning);background:rgba(255,200,77,.08);border-color:rgba(255,200,77,.25)}
+  .msg.bad{color:var(--danger);background:rgba(255,94,108,.08);border-color:rgba(255,94,108,.25)}
+  .msg.ok{color:var(--success);background:rgba(39,227,122,.08);border-color:rgba(39,227,122,.25)}
+  .msg a{color:inherit}
+
+  /* ── список магазинів ── */
+  .shops{display:flex;flex-direction:column;gap:10px}
+  .shop{background:var(--card);border:1px solid var(--border);border-radius:14px;
+    overflow:hidden;transition:border-color 160ms}
+  .shop:hover{border-color:var(--border-strong)}
+  .shop.overdue{border-left:3px solid var(--danger)}
+  .shop.today{border-left:3px solid var(--warning)}
+  .shop.stale{border-left:3px solid var(--ink-dim)}
+  .shop-head{display:flex;align-items:center;gap:14px;padding:14px 16px;cursor:pointer}
+  .shop-head .nm{font-size:14.5px;font-weight:600;min-width:0}
+  .shop-head .nm .site{display:block;font-size:11.5px;color:var(--ink-dim);
+    font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shop-head .sp{flex:1}
+  .chip{font-size:11px;font-weight:600;padding:4px 9px;border-radius:20px;
+    white-space:nowrap;border:1px solid transparent}
+  .chip.new{color:var(--info);background:rgba(50,216,255,.10);border-color:rgba(50,216,255,.22)}
+  .chip.work{color:var(--warning);background:rgba(255,200,77,.10);border-color:rgba(255,200,77,.22)}
+  .chip.agreed{color:var(--success);background:rgba(39,227,122,.10);border-color:rgba(39,227,122,.22)}
+  .chip.ignore{color:var(--danger);background:rgba(255,94,108,.10);border-color:rgba(255,94,108,.22)}
+  .chip.legal{color:#C9A2FF;background:rgba(201,162,255,.10);border-color:rgba(201,162,255,.22)}
+  .chip.closed{color:var(--ink-dim);background:rgba(255,255,255,.04);border-color:var(--border)}
+  .due{font-size:12px;font-weight:600;white-space:nowrap;text-align:right;min-width:112px}
+  .due .t{display:block;font-size:11px;font-weight:400;color:var(--ink-dim);
+    max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .due.red{color:var(--danger)} .due.yel{color:var(--warning)}
+  .due.dim{color:var(--ink-dim)} .due.grn{color:var(--success)}
+  .arrow{color:var(--ink-dim);font-size:11px;transition:transform 200ms;flex-shrink:0}
+  .shop.open .arrow{transform:rotate(90deg)}
+
+  /* ── розкрита картка ── */
+  .body{display:none;border-top:1px solid var(--border);padding:16px}
+  .shop.open .body{display:block}
+  /* align-items:start — інакше колонка історії розтягується на всю висоту
+     форм праворуч і під двома записами зяє порожнє поле на пів екрана. */
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .sub{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.8px;
+    color:var(--ink-dim);margin-bottom:9px}
+  .feed{display:flex;flex-direction:column;gap:7px;max-height:260px;overflow-y:auto}
+  .ev{display:flex;gap:9px;align-items:center;font-size:12.5px;line-height:1.5;
+    padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.025)}
+  .ev .d{color:var(--ink-dim);font-size:11.5px;white-space:nowrap;
+    font-variant-numeric:tabular-nums;flex-shrink:0}
+  .ev .who{color:var(--ink-dim);font-size:11.5px}
+  .ev.open-task{background:rgba(255,200,77,.07)}
+  .ev.late{background:rgba(255,94,108,.09)}
+  .ev .tx{flex:1;min-width:0}
+  .ev .r{font-weight:600}
+  .ev .r.agreed{color:var(--success)} .ev .r.promised{color:var(--warning)}
+  .ev .r.refused{color:var(--danger)} .ev .r.noanswer,.ev .r.other{color:var(--ink-soft)}
+  .empty{font-size:12.5px;color:var(--ink-dim);padding:6px 2px}
+  .tag{font-size:10.5px;font-weight:600;letter-spacing:.3px;color:var(--info);
+    background:rgba(50,216,255,.10);border:1px solid rgba(50,216,255,.22);
+    border-radius:6px;padding:1px 6px;white-space:nowrap}
+
+  /* ── форми ── */
+  .form{display:flex;flex-direction:column;gap:8px}
+  .form .row{display:flex;gap:8px;flex-wrap:wrap}
+  label.f{font-size:11px;color:var(--ink-dim);display:block;margin-bottom:4px}
+  input[type=text],input[type=date],select,textarea{font:inherit;font-size:13px;
+    color:var(--ink);background:rgba(255,255,255,.03);border:1px solid var(--border);
+    border-radius:10px;padding:9px 11px;outline:none;width:100%;
+    color-scheme:dark;transition:border-color 160ms}
+  input:focus,select:focus,textarea:focus{border-color:rgba(255,140,66,.4)}
+  textarea{resize:vertical;min-height:54px}
+  .form .grow{flex:1;min-width:130px}
+
+  dialog{background:var(--card);color:var(--ink);border:1px solid var(--border-strong);
+    border-radius:18px;padding:20px;width:min(460px,92vw);
+    backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+  dialog::backdrop{background:rgba(3,6,12,.72)}
+  dialog h3{font-size:16px;font-weight:650;margin-bottom:14px}
+  dialog .form{gap:11px}
+  dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+
+  .foot{font-size:11.5px;color:var(--ink-dim);line-height:1.6;margin-top:24px}
+
+  @media(max-width:900px){
+    .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .cols{grid-template-columns:1fr}
+  }
+  @media(max-width:600px){
+    .wrap{padding:16px 14px 48px}
+    .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .tile{padding:11px 13px}
+    .tile .v{font-size:21px}
+    /* Плиток непарна кількість — остання розтягується, щоб поруч із нею
+       не лишалось порожнє місце. */
+    .tiles > :last-child:nth-child(odd){grid-column:1 / -1}
+    /* Пошук на весь рядок, кнопки під ним пополам: інакше «+ Магазин»
+       з'їжджає третім рядком. */
+    .bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .search{grid-column:1 / -1;min-width:0}
+    .cap{flex-wrap:wrap;gap:8px}
+    .cap .ttl{padding-left:0;border-left:none}
+    /* На телефоні назва і термін у стовпчик: поруч вони стискали
+       назву магазину до двох літер. */
+    .shop-head{flex-wrap:wrap;gap:8px;padding:12px 13px}
+    .shop-head .sp{display:none}
+    .shop-head .nm{flex:1 1 100%;order:1}
+    .chip{order:2}
+    .due{order:3;margin-left:auto;text-align:right}
+    .due .t{max-width:60vw}
+    .arrow{order:4}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="cap">
+    <span class="lg">Matro<i>.</i></span>
+    <span class="ttl">Демпінг</span>
+    <span class="sp"></span>
+    <span class="me" id="me"></span>
+    <a class="out" href="/logout">Вийти</a>
+  </div>
+
+  <div id="msg"></div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div class="bar">
+    <input class="search" id="q" type="text" placeholder="Пошук за назвою або сайтом" autocomplete="off">
+    <button class="btn" id="btn-expand">Розгорнути все</button>
+    <button class="btn main" id="btn-add">+ Магазин</button>
+  </div>
+
+  <div class="shops" id="shops"><div class="empty">Завантаження…</div></div>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<!-- ── вікно магазину ── -->
+<dialog id="dlg-shop">
+  <h3 id="dlg-shop-title">Новий магазин</h3>
+  <form method="dialog" class="form" id="form-shop">
+    <input type="hidden" id="f-id">
+    <div><label class="f" for="f-name">Назва *</label>
+      <input type="text" id="f-name" required maxlength="120"></div>
+    <div><label class="f" for="f-site">Сайт</label>
+      <input type="text" id="f-site" placeholder="example.com" maxlength="200"></div>
+    <div class="row">
+      <div class="grow"><label class="f" for="f-person">Контакт</label>
+        <input type="text" id="f-person" maxlength="120"></div>
+      <!-- Кілька номерів через кому: за ними телефонія згодом упізнаватиме,
+           до якого магазину належить дзвінок, тож чим повніше поле, тим
+           менше дзвінків лишиться без магазину. -->
+      <div class="grow"><label class="f" for="f-phone">Телефони</label>
+        <input type="text" id="f-phone" maxlength="160"
+               placeholder="0671112233, 0442223344"></div>
+    </div>
+    <div><label class="f" for="f-status">Стан</label>
+      <select id="f-status"></select></div>
+    <div><label class="f" for="f-note">Нотатка</label>
+      <textarea id="f-note" maxlength="500"></textarea></div>
+    <div class="acts">
+      <button class="btn" type="button" id="f-archive" style="margin-right:auto">В архів</button>
+      <button class="btn" type="button" data-close>Скасувати</button>
+      <button class="btn main" type="submit">Зберегти</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+
+// ── дрібні помічники ──────────────────────────────────────────────────────
+const $  = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;');
+
+const MON = ['січ','лют','бер','кві','тра','чер','лип','сер','вер','жов','лис','гру'];
+// Дати скрізь короткі: «14 лис». Рік дописуємо лише коли він не цей —
+// інакше кожен рядок таблиці наполовину складається з «2026».
+function dmy(iso){
+  if(!iso) return '';
+  const p = String(iso).slice(0,10).split('-');
+  if(p.length !== 3) return String(iso);
+  const y = +p[0], m = +p[1], d = +p[2];
+  if(!m || !d) return String(iso);
+  const cur = new Date().getFullYear();
+  return d + ' ' + (MON[m-1] || '') + (y === cur ? '' : ' ' + y);
+}
+function daysTo(iso){
+  if(!iso) return null;
+  const t = Date.parse(String(iso).slice(0,10) + 'T00:00:00');
+  if(isNaN(t)) return null;
+  const now = new Date(); now.setHours(0,0,0,0);
+  return Math.round((t - now.getTime()) / 86400000);
+}
+// «Прострочено на 3 дні» читається краще за «2026-12-07», бо саме на це
+// питання менеджер і дивиться.
+function dueWord(iso){
+  const n = daysTo(iso);
+  if(n === null) return '';
+  if(n < -1) return 'прострочено на ' + (-n) + ' дн.';
+  if(n === -1) return 'вчора';
+  if(n === 0) return 'сьогодні';
+  if(n === 1) return 'завтра';
+  if(n <= 6) return 'через ' + n + ' дн.';
+  return dmy(iso);
+}
+const todayISO = () => new Date().toLocaleDateString('sv-SE');  // YYYY-MM-DD у місцевому часі
+
+let STATE = null;       // останній стан із сервера
+let FILTER = '';        // '', 'overdue', 'today', 'stale'
+let OPEN = new Set();   // які картки розгорнуті — щоб не згорталися після запису
+
+function say(text, kind){
+  $('#msg').innerHTML = text ? `<div class="msg ${kind||'warn'}">${text}</div>` : '';
+}
+
+// ── обмін із сервером ─────────────────────────────────────────────────────
+async function api(path, body){
+  const r = await fetch(path, body ? {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  } : undefined);
+  if(r.status === 401){ location.href = '/login?next=' + encodeURIComponent('/dumping'); return null; }
+  let d = null;
+  try { d = await r.json(); } catch(e) { /* нижче розберемось за статусом */ }
+  if(!r.ok || (d && d.ok === false)){
+    throw new Error((d && d.error) || ('HTTP ' + r.status));
+  }
+  return d;
+}
+
+async function load(){
+  try{
+    STATE = await api('/api/dumping/state');
+    if(!STATE) return;
+    render();
+  }catch(e){
+    say('Не вдалося завантажити дані: ' + esc(e.message), 'bad');
+  }
+}
+
+// Після кожного запису перечитуємо стан цілком, а не правимо його на
+// сторінці. Магазинів тут сотні, запит дешевий, а розсинхрон між тим, що
+// на екрані, і тим, що в таблиці — найдорожча з можливих помилок на
+// сторінці, де люди звіряються, кому вже дзвонили.
+async function send(path, body, okText){
+  try{
+    await api(path, body);
+    await load();
+    if(okText) say(okText, 'ok');
+    setTimeout(() => { if($('.msg.ok')) say(''); }, 2500);
+    return true;
+  }catch(e){
+    say('Не збереглося: ' + esc(e.message), 'bad');
+    return false;
+  }
+}
+
+// ── малювання ─────────────────────────────────────────────────────────────
+function render(){
+  const s = STATE.summary || {};
+  $('#me').innerHTML = STATE.me && STATE.me.name ? 'ви: <b>' + esc(STATE.me.name) + '</b>' : '';
+
+  const tiles = [
+    ['overdue', 'Прострочено',   s.overdue, 'red'],
+    ['today',   'На сьогодні',   s.today,   'yel'],
+    ['stale',   'Без задачі',    s.stale,   'dim'],
+    ['',        'Магазинів',     s.shops,   ''],
+    ['',        'Дзвінків за тиждень', s.calls_week, 'grn'],
+  ];
+  $('#tiles').innerHTML = tiles.map(([key, label, val, cls], i) => `
+    <button class="tile ${cls} ${key && FILTER === key ? 'on' : ''}"
+            data-filter="${key}" ${key ? '' : 'data-static="1"'}>
+      <div class="l">${esc(label)}</div>
+      <div class="v">${val == null ? '—' : val}</div>
+    </button>`).join('');
+
+  // Попередження про сховище. Якщо таблиця недоступна, записи лягають у
+  // файл на Render, а він стирається при найближчому передеплої — про це
+  // треба сказати вголос, а не тихо втратити роботу за день.
+  const st = (STATE.storage || {});
+  if(st.storage !== 'sheet'){
+    say('Записи зараз зберігаються лише на сервері й зникнуть при оновленні дашборду. '
+      + 'Google-таблиця недоступна' + (st.detail ? ': ' + esc(st.detail) : '') + '.', 'bad');
+  }
+
+  renderShops();
+
+  const linkedSheet = st.sheet_url
+    ? ` · <a href="${esc(st.sheet_url)}" target="_blank" rel="noopener">таблиця</a>` : '';
+  $('#foot').innerHTML =
+    'Ціни відстежує зовнішній сервіс — тут фіксуємо роботу з магазинами: дзвінки, домовленості й наступні кроки. '
+    + 'Магазин із простроченою задачею стоїть угорі списку.' + linkedSheet;
+}
+
+function shopClass(sh){
+  return sh.overdue ? 'overdue' : (sh.due_today ? 'today' : (sh.stale ? 'stale' : ''));
+}
+
+function renderShops(){
+  const q = $('#q').value.trim().toLowerCase();
+  let list = (STATE.shops || []);
+  if(FILTER === 'overdue') list = list.filter(s => s.overdue);
+  if(FILTER === 'today')   list = list.filter(s => s.due_today);
+  if(FILTER === 'stale')   list = list.filter(s => s.stale);
+  if(q) list = list.filter(s =>
+    (s.name || '').toLowerCase().includes(q) || (s.site || '').toLowerCase().includes(q));
+
+  if(!list.length){
+    $('#shops').innerHTML = '<div class="empty">'
+      + (STATE.shops && STATE.shops.length ? 'Нічого не підійшло під фільтр.'
+         : 'Магазинів поки немає. Додайте перший — кнопка «+ Магазин».')
+      + '</div>';
+    return;
+  }
+  $('#shops').innerHTML = list.map(shopCard).join('');
+}
+
+function shopCard(sh){
+  const cls = shopClass(sh);
+  const open = OPEN.has(sh.id);
+  const nxt = sh.next_task;
+  let dueCls = 'dim', dueTop = 'без задачі', dueSub = '';
+  if(nxt){
+    dueTop = dueWord(nxt.due) || 'без дати';
+    dueSub = nxt.text || '';
+    dueCls = sh.overdue ? 'red' : (sh.due_today ? 'yel' : 'grn');
+  }
+  const site = (sh.site || '').replace(/^https?:\/\//, '');
+  const href = sh.site ? (/^https?:\/\//.test(sh.site) ? sh.site : 'https://' + sh.site) : '';
+
+  return `
+  <div class="shop ${cls} ${open ? 'open' : ''}" data-id="${esc(sh.id)}">
+    <div class="shop-head" data-toggle>
+      <div class="nm">${esc(sh.name)}
+        ${site ? `<span class="site">${esc(site)}${sh.phone ? ' · ' + esc(sh.phone) : ''}</span>` : ''}
+      </div>
+      <span class="sp"></span>
+      <span class="chip ${esc(sh.status || 'new')}">${esc(sh.status_label || '')}</span>
+      <div class="due ${dueCls}">${esc(dueTop)}<span class="t">${esc(dueSub)}</span></div>
+      <span class="arrow">▶</span>
+    </div>
+    <div class="body">${open ? shopBody(sh, href) : ''}</div>
+  </div>`;
+}
+
+// Тіло малюємо тільки для розгорнутих карток: при сотні магазинів це
+// різниця між миттєвим перемальовуванням і помітною паузою.
+function shopBody(sh, href){
+  const rows = (STATE.log || []).filter(r => r.shop_id === sh.id);
+  const feed = rows.map(ev => {
+    if(ev.kind === 'call'){
+      const label = (STATE.call_results || {})[ev.result] || ev.result || '';
+      // Тривалість і позначку телефонії показуємо лише тоді, коли вони є:
+      // у записів, зроблених руками, цих полів немає й не буде.
+      const secs = parseInt(ev.billsec || '0', 10);
+      const dur = secs > 0
+        ? ` · ${Math.floor(secs/60)}:${String(secs % 60).padStart(2,'0')}` : '';
+      const tel = ev.source === 'binotel'
+        ? `<span class="tag">АТС${ev.internal ? ' ' + esc(ev.internal) : ''}</span>` : '';
+      return `<div class="ev">
+        <span class="d">${esc(dmy(ev.created_at))}</span>
+        <span class="tx"><span class="r ${esc(ev.result)}">${esc(label)}</span>${esc(dur)}${
+          ev.text ? ' · ' + esc(ev.text) : ''} ${tel}</span>
+        <span class="who">${esc(ev.author || '')}</span></div>`;
+    }
+    const done = ev.status === 'done';
+    const late = !done && ev.due && ev.due < STATE.today;
+    // Кнопка окремим елементом у кінці рядка, а не всередині тексту: інлайн
+    // вона розривала довгу задачу навпіл і з'їжджала під неї.
+    return `<div class="ev ${done ? '' : (late ? 'late' : 'open-task')}">
+      <span class="d">${esc(ev.due ? dmy(ev.due) : dmy(ev.created_at))}</span>
+      <span class="tx">${done ? '<s>' : ''}${esc(ev.text)}${done ? '</s>' : ''}</span>
+      <span class="who">${esc(ev.author || '')}</span>
+      ${done ? '' : `<button class="btn sm" data-close-task="${esc(ev.id)}">Закрити</button>`}
+      </div>`;
+  }).join('');
+
+  const results = Object.entries(STATE.call_results || {})
+    .map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+
+  return `
+  <div class="cols">
+    <div>
+      <div class="sub">Історія</div>
+      ${feed || '<div class="empty">Поки порожньо.</div>'}
+      ${sh.note ? `<div class="sub" style="margin-top:14px">Нотатка</div>
+        <div class="ev"><span class="tx">${esc(sh.note)}</span></div>` : ''}
+    </div>
+    <div>
+      <div class="sub">Записати дзвінок</div>
+      <div class="form" data-call="${esc(sh.id)}">
+        <div class="row">
+          <div class="grow"><label class="f">Результат</label>
+            <select data-k="result">${results}</select></div>
+          <div class="grow"><label class="f">Передзвонити</label>
+            <input type="date" data-k="next_due"></div>
+        </div>
+        <div><label class="f">Коментар</label>
+          <textarea data-k="comment" maxlength="500" placeholder="Що сказали"></textarea></div>
+        <div class="row">
+          <input class="grow" type="text" data-k="next_text" maxlength="200"
+                 placeholder="Наступний крок (за замовчуванням «Передзвонити»)">
+          <button class="btn main" data-send-call>Записати</button>
+        </div>
+      </div>
+
+      <div class="sub" style="margin-top:16px">Нова задача</div>
+      <div class="form" data-task="${esc(sh.id)}">
+        <div class="row">
+          <input class="grow" type="text" data-k="text" maxlength="200" placeholder="Що зробити">
+          <input type="date" data-k="due" style="width:150px">
+          <button class="btn" data-send-task>Додати</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:14px">
+        ${href ? `<a class="btn sm" href="${esc(href)}" target="_blank" rel="noopener">Відкрити сайт</a>` : ''}
+        <button class="btn sm" data-edit="${esc(sh.id)}">Редагувати магазин</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── події ─────────────────────────────────────────────────────────────────
+document.addEventListener('click', async ev => {
+  const tile = ev.target.closest('.tile');
+  if(tile && !tile.dataset.static){
+    const f = tile.dataset.filter;
+    FILTER = (FILTER === f) ? '' : f;
+    render();
+    return;
+  }
+
+  const head = ev.target.closest('[data-toggle]');
+  if(head){
+    const card = head.closest('.shop');
+    const id = card.dataset.id;
+    if(OPEN.has(id)) OPEN.delete(id); else OPEN.add(id);
+    renderShops();
+    return;
+  }
+
+  const closeTask = ev.target.closest('[data-close-task]');
+  if(closeTask){
+    closeTask.disabled = true;
+    await send('/api/dumping/task/close', {id: closeTask.dataset.closeTask, done: true}, 'Задачу закрито');
+    return;
+  }
+
+  const sendCall = ev.target.closest('[data-send-call]');
+  if(sendCall){
+    const box = sendCall.closest('[data-call]');
+    const get = k => { const el = $(`[data-k="${k}"]`, box); return el ? el.value.trim() : ''; };
+    sendCall.disabled = true;
+    const ok = await send('/api/dumping/call', {
+      shop_id: box.dataset.call, result: get('result'), comment: get('comment'),
+      next_text: get('next_text'), next_due: get('next_due')
+    }, 'Дзвінок записано');
+    if(!ok) sendCall.disabled = false;
+    return;
+  }
+
+  const sendTask = ev.target.closest('[data-send-task]');
+  if(sendTask){
+    const box = sendTask.closest('[data-task]');
+    const get = k => { const el = $(`[data-k="${k}"]`, box); return el ? el.value.trim() : ''; };
+    if(!get('text')){ say('Задача без тексту — незрозуміло, що робити.', 'warn'); return; }
+    sendTask.disabled = true;
+    const ok = await send('/api/dumping/task', {
+      shop_id: box.dataset.task, text: get('text'), due: get('due')
+    }, 'Задачу додано');
+    if(!ok) sendTask.disabled = false;
+    return;
+  }
+
+  const edit = ev.target.closest('[data-edit]');
+  if(edit){ openShop(edit.dataset.edit); return; }
+
+  if(ev.target.closest('[data-close]')) $('#dlg-shop').close();
+});
+
+$('#q').addEventListener('input', renderShops);
+
+$('#btn-expand').addEventListener('click', () => {
+  const list = (STATE && STATE.shops) || [];
+  if(OPEN.size) OPEN.clear(); else list.forEach(s => OPEN.add(s.id));
+  $('#btn-expand').textContent = OPEN.size ? 'Згорнути все' : 'Розгорнути все';
+  renderShops();
+});
+
+$('#btn-add').addEventListener('click', () => openShop(''));
+
+function openShop(id){
+  const sh = (STATE.shops || []).find(s => s.id === id) || null;
+  $('#dlg-shop-title').textContent = sh ? 'Магазин' : 'Новий магазин';
+  $('#f-id').value    = sh ? sh.id : '';
+  $('#f-name').value  = sh ? sh.name : '';
+  $('#f-site').value  = sh ? sh.site : '';
+  $('#f-person').value= sh ? sh.person : '';
+  $('#f-phone').value = sh ? sh.phone : '';
+  $('#f-note').value  = sh ? sh.note : '';
+  $('#f-status').innerHTML = Object.entries(STATE.shop_statuses || {})
+    .map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+  $('#f-status').value = (sh && sh.status) || 'new';
+  $('#f-archive').style.display = sh ? '' : 'none';
+  $('#dlg-shop').showModal();
+}
+
+$('#form-shop').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const body = {
+    id: $('#f-id').value, name: $('#f-name').value.trim(),
+    site: $('#f-site').value.trim(), person: $('#f-person').value.trim(),
+    phone: $('#f-phone').value.trim(), status: $('#f-status').value,
+    note: $('#f-note').value.trim()
+  };
+  if(!body.name){ say('Назва магазину порожня.', 'warn'); return; }
+  $('#dlg-shop').close();
+  await send('/api/dumping/shop', body, 'Збережено');
+});
+
+$('#f-archive').addEventListener('click', async () => {
+  const id = $('#f-id').value;
+  if(!id) return;
+  $('#dlg-shop').close();
+  // Магазин не видаляємо, а ховаємо: історія дзвінків по ньому — єдиний
+  // доказ, що робота велась, і вона потрібна й через рік.
+  await send('/api/dumping/shop/archive', {id: id, archived: true}, 'Магазин в архіві');
+});
+
+// Дати в полях «передзвонити» за замовчуванням порожні навмисно: дата,
+// підставлена автоматично, перетворюється на дату, яку ніхто не обирав.
+load();
+</script>
+</body>
+</html>
