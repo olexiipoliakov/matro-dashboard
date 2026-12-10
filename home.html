@@ -306,21 +306,14 @@
 
 <div class="layout">
 <div class="wrap">
+  <!-- Привітання, логотип і панель систем прибрано: логотип тепер у
+       капсулі меню (nav.js), а статус інтеграцій — крапками в ній же.
+       Тримати ті самі крапки у двох місцях означало б, що рано чи пізно
+       вони почнуть суперечити одна одній. Лишається дата. -->
   <header>
-    <div>
-      <div class="brand-row"><span class="logo">Matro<span>.</span></span></div>
-      <div class="greeting"><span class="wave">👋</span> Доброго ранку, Олексію!</div>
-      <div class="sub">Інтернет-підрозділ працює стабільно</div>
-    </div>
+    <div></div>
     <div class="head-right">
       <div class="date-pill"><i data-lucide="calendar"></i><span id="today-date">—</span></div>
-      <div class="sys-status">
-        <div class="sys-title">Системи</div>
-        <div class="sys-row"><span class="name">Meta Ads</span><span class="pill" id="sys-meta"><span class="dot"></span>—</span></div>
-        <div class="sys-row"><span class="name">Google Search Console</span><span class="pill" id="sys-gsc"><span class="dot"></span>—</span></div>
-        <div class="sys-row"><span class="name">Bitrix24 CRM</span><span class="pill" id="sys-bitrix"><span class="dot"></span>—</span></div>
-        <div class="sys-row"><span class="name">Ringostat</span><span class="pill" id="sys-ringostat"><span class="dot"></span>—</span></div>
-      </div>
     </div>
   </header>
 
@@ -522,6 +515,10 @@ document.getElementById('today-date').textContent = new Intl.DateTimeFormat('uk-
 
 function setSys(id, ok){
   const el=document.getElementById(id);
+  // Панель систем переїхала в капсулу меню, елементів більше немає.
+  // Виклики лишились у восьми місцях завантажувачів — хай мовчать, а не
+  // валять скрипт на першому ж ReferenceError.
+  if(!el) return;
   el.innerHTML = ok
     ? '<span class="dot on"></span>ONLINE'
     : '<span class="dot off"></span>OFFLINE';
@@ -1283,5 +1280,6 @@ loadRozetka();
 <script src="history-months.js?v=2"></script>
 <script>window.GONG_NO_PANEL = true;</script>
 <script src="gong.js?v=2"></script>
+<script src="nav.js?v=1"></script>
 </body>
 </html>

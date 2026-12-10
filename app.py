@@ -1472,6 +1472,8 @@ FILE_OWNER = {
     "bitrix_data.json": "fetch_bitrix.py",
     "seo_data.json": "fetch_gsc.py",
     "data.json": "fetch_meta.py",
+    # Rozetka — щоб крапка статусу в шапці (nav.js) знала про неї теж.
+    "rozetka_data.json": "fetch_rozetka.py",
 }
 
 

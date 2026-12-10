@@ -587,8 +587,20 @@ function render() {
 function problems() {
   var box = document.getElementById('err-box'), p = [];
   var cabs = (DATA && DATA.cabinets) || [];
+  // Неповні дані — окремим, гучнішим попередженням. Rozetka ігнорує
+  // параметр сторінки, і збирач у такому разі бачить лише перші
+  // замовлення кожного кабінету. Мовчки показувати частину як ціле не
+  // можна: цифри виглядають правдоподібно й по них ухвалюють рішення.
+  var partial = cabs.filter(function (c) { return c.partial; });
+  if (partial.length) {
+    p.push('<div class="err"><b>Дані неповні.</b> Rozetka не гортає сторінки ' +
+           'замовлень за жодним відомим параметром, тому тут лише перша сторінка ' +
+           'кожного кабінету — по двадцять найсвіжіших замовлень, а не весь період. ' +
+           'Кабінети: ' + partial.map(function (c) { return esc(c.name); }).join(', ') +
+           '. Суми й кількості нижче рахуються саме по них.</div>');
+  }
   cabs.forEach(function (c) {
-    if (c.error) {
+    if (c.error && !c.partial) {
       p.push('<div class="warn">Кабінет <b>' + esc(c.name) + '</b> зібрався з помилкою: ' +
              esc(c.error) + '</div>');
     }
@@ -655,5 +667,6 @@ if (document.readyState === 'loading') {
 } else { init(); }
 })();
 </script>
+<script src="nav.js?v=1"></script>
 </body>
 </html>
