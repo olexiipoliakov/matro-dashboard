@@ -123,6 +123,9 @@
      суму на кшталт 19 405 543 ₴ переносило так, що ₴ падав на окремий рядок. */
   .kpi-card .v .cur{font-size:.6em;font-weight:600;color:var(--ink-soft);margin-left:4px}
   .kpi-note{font-size:11.5px;color:var(--ink-dim);margin:0 0 20px 2px}
+  /* Підпис існує у двох варіантах — повному й короткому для телефона.
+     За замовчуванням видно повний (див. медіазапит нижче). */
+  .kpi-note .kn-short{display:none}
 
   /* ── перемикач періоду над показниками ──
      Той самий елемент, що на сторінці CRM: однакова поведінка в двох місцях
@@ -159,7 +162,49 @@
     transition:border-color 180ms ease}
   .day-step input[type=date]:focus{border-color:rgba(155,127,232,.4)}
   @media(max-width:900px){.kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media(max-width:560px){.kpi-row{grid-template-columns:1fr}}
+
+  /* ── показники на телефоні: один список замість чотирьох карток ──
+     Чотири окремі картки на всю ширину займали майже два екрани, і кожна
+     була на дев'яносто відсотків порожня: підпис, число і двадцять пікселів
+     повітря навколо. Тут вони стають рядками однієї картки — підпис зліва,
+     число справа, як у банківському застосунку. Усе видно без прокрутки,
+     а додати п'ятий показник коштуватиме одного рядка, а не ще одного
+     екрана. Сама розмітка не змінюється: це той самий .kpi-row. */
+  @media(max-width:560px){
+    .kpi-row{grid-template-columns:1fr;gap:0;
+      background:rgba(16,21,34,.82);backdrop-filter:blur(20px);
+      -webkit-backdrop-filter:blur(20px);
+      border:1px solid var(--border);border-radius:16px;padding:2px 16px}
+    .kpi-card{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+      border:none;border-bottom:1px solid var(--border);border-radius:0;
+      padding:14px 0;display:flex;align-items:center;justify-content:space-between;
+      gap:12px;transition:none}
+    .kpi-card:last-child{border-bottom:none}
+    .kpi-card:hover{border-color:var(--border)}
+    .kpi-card .l{margin-bottom:0;font-size:13px;min-width:0}
+    .kpi-card .v{font-size:20px;flex:0 0 auto;overflow:visible}
+    /* Оборот — головне число дня, тож рядок із ним помітно більший
+       за решту, а статус дня стоїть другим рядком під підписом. */
+    .kpi-card.has-flag{align-items:center}
+    .kpi-card.has-flag .l{display:flex;flex-direction:column;align-items:flex-start;
+      gap:3px;color:var(--ink);font-weight:600}
+    .kpi-card.has-flag .v{font-size:26px}
+    .kpi-flag:not(:empty){display:block}
+
+    /* Перемикач періоду: три кнопки одним рядком на всю ширину, стрілки
+       з датою — другим. Раніше вони ламались як вийде, по дві й одній. */
+    .kpi-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .kpi-bar .pbtn{padding:9px 4px;text-align:center}
+    .day-step{grid-column:1 / -1}
+    .day-step input[type=date]{flex:1;min-width:0;text-align:center}
+
+    .kpi-note{font-size:11px;line-height:1.5}
+    /* Короткий підпис замість повного: час зрізу й пояснення «оборот за
+       товарами» на телефоні коштують два зайві рядки, а свіжість даних
+       і так видно крапками в шапці. */
+    .kpi-note .kn-full{display:none}
+    .kpi-note .kn-short{display:inline}
+  }
 
   /* ── віджет дзвінків ── */
   /* Раніше ця картка йшла на всю ширину над сіткою, через що читалась як
@@ -845,12 +890,25 @@ function renderKpi(){
   const note=document.getElementById('kpi-note');
   // Кількість відхилених більше не має своєї картки — її місце зайняла
   // конверсія. Але цифра потрібна, тому вона тепер у підписі під картками.
-  note.textContent = `${period} · оборот за товарами, без відмов і помилкових угод`
-    + (nRejected ? ` (${fmt(nRejected)})` : '')
+  // Підпис пишемо двічі: повний і короткий. На телефоні повний займав три
+  // рядки з чотирьох можливих, тож CSS там показує короткий (див. .kn-short).
+  // Міняти текст по ширині з JS не можна — поворот екрана його не оновить.
+  const nRej = nRejected ? ` (${fmt(nRejected)})` : '';
+  const full = `${period} · оборот за товарами, без відмов і помилкових угод${nRej}`
     + (stamp ? ` · зріз ${stamp}` : '')
     + (stale ? (time ? ` · день ще не закритий, дані станом на ${time}`
                      : ' · день ще не закритий') : '')
     + (kpiKept ? ' · показано попередній зріз, нові дані ще збираються' : '');
+  const short = `${period} · без відмов і помилкових${nRej}`
+    + (stale ? ' · день ще не закритий' : '')
+    + (kpiKept ? ' · попередній зріз' : '');
+  note.textContent = '';
+  [['kn-full', full], ['kn-short', short]].forEach(([cls, txt]) => {
+    const s = document.createElement('span');
+    s.className = cls;
+    s.textContent = txt;
+    note.appendChild(s);
+  });
   note.style.color = (stale || kpiKept) ? 'var(--warning)' : '';
 
   kpiSyncStepper();
