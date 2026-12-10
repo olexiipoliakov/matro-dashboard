@@ -70,24 +70,27 @@ function css(light) {
   var accent  = light ? '#7d5fd6' : '#FF8C42';
   var accBg   = light ? 'rgba(125,95,214,.14)' : 'rgba(255,140,66,.16)';
   var shadow  = light ? '0 6px 20px rgba(26,23,20,.08)' : '0 10px 36px rgba(0,0,0,.4)';
+  var drop    = light ? '#ffffff' : '#121828';
   return [
-    '.mnav{display:flex;justify-content:center;margin:0 0 26px}',
-    '.mnav-cap{display:inline-flex;align-items:center;gap:8px;',
-    '  padding:8px 10px 8px 16px;border-radius:999px;background:' + surface + ';',
-    '  border:1px solid ' + line + ';box-shadow:' + shadow + ';max-width:100%;',
-    '  backdrop-filter:blur(14px)}',
+    // Шапка на всю ширину контенту: .wrap уже обмежений максимальною
+    // шириною сторінки, тож достатньо розтягнутись у ньому. Раніше
+    // капсула тулилась по центру й не збігалася з краями таблиць під нею.
+    '.mnav{position:relative;margin:0 0 26px}',
+    '.mnav-cap{display:flex;align-items:center;gap:8px;width:100%;',
+    '  padding:9px 12px 9px 18px;border-radius:16px;background:' + surface + ';',
+    '  border:1px solid ' + line + ';box-shadow:' + shadow + ';backdrop-filter:blur(14px)}',
     '.mnav-logo{font-size:16px;font-weight:700;letter-spacing:-.4px;white-space:nowrap;',
     '  color:' + ink + ';text-decoration:none;flex-shrink:0}',
     '.mnav-logo i{color:' + accent + ';font-style:normal}',
-    // Меню гортається вбік на вузькому екрані. Переносити його в другий
-    // рядок не можна: капсула перестане бути капсулою.
-    '.mnav-links{display:flex;gap:2px;align-items:center;overflow-x:auto;',
+    '.mnav-links{display:flex;gap:2px;align-items:center;min-width:0;overflow-x:auto;',
     '  scrollbar-width:none;-ms-overflow-style:none}',
     '.mnav-links::-webkit-scrollbar{display:none}',
     '.mnav-links a{font-size:13px;font-weight:500;color:' + soft + ';text-decoration:none;',
-    '  padding:7px 12px;border-radius:999px;white-space:nowrap;transition:all .16s}',
+    '  padding:7px 13px;border-radius:999px;white-space:nowrap;transition:all .16s}',
     '.mnav-links a:hover{color:' + ink + ';background:' + hover + '}',
     '.mnav-links a.on{color:' + accent + ';background:' + accBg + ';font-weight:600}',
+    // Розпірка відтискає статус і оновлення до правого краю.
+    '.mnav-grow{flex:1;min-width:8px}',
     '.mnav-sep{width:1px;height:20px;background:' + line + ';flex-shrink:0}',
     '.mnav-dots{display:flex;gap:7px;align-items:center;padding:0 2px;flex-shrink:0}',
     '.mnav-d{position:relative;display:flex}',
@@ -96,7 +99,9 @@ function css(light) {
     '.mnav-dot.ok{background:#27E37A;box-shadow:0 0 0 3px rgba(39,227,122,.14)}',
     '.mnav-dot.warn{background:#FFC84D;box-shadow:0 0 0 3px rgba(255,200,77,.14)}',
     '.mnav-dot.off{background:#FF5E6C;box-shadow:0 0 0 3px rgba(255,94,108,.14)}',
-    '.mnav-tip{position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);',
+    // Підказка тримається правого краю, інакше в останньої крапки вона
+    // вилазить за межі екрана.
+    '.mnav-tip{position:absolute;top:calc(100% + 9px);right:-6px;',
     '  background:#1a2033;color:#F7F8FB;border:1px solid rgba(255,255,255,.16);',
     '  border-radius:9px;padding:6px 10px;font-size:11.5px;white-space:nowrap;',
     '  opacity:0;pointer-events:none;transition:opacity .15s;z-index:60;font-weight:500}',
@@ -109,16 +114,33 @@ function css(light) {
     '.mnav-btn svg{width:15px;height:15px}',
     '.mnav-spin{animation:mnavsp .9s linear infinite}',
     '@keyframes mnavsp{to{transform:rotate(360deg)}}',
-    // На телефоні капсула розтягується на всю ширину: інакше вона з'їжджає
-    // в центр і меню доводиться гортати майже наосліп.
-    '@media(max-width:760px){',
+    // ── бутерброд ──
+    '.mnav-burger{display:none;width:34px;height:34px;border-radius:10px;',
+    '  border:1px solid ' + line + ';background:transparent;color:' + ink + ';',
+    '  cursor:pointer;place-items:center;flex-shrink:0;padding:0;font-family:inherit}',
+    '.mnav-burger:hover{background:' + hover + '}',
+    '.mnav-burger svg{width:17px;height:17px}',
+    '.mnav-drop{display:none;position:absolute;left:0;right:0;top:calc(100% + 8px);',
+    '  background:' + drop + ';border:1px solid ' + lineStr + ';border-radius:16px;',
+    '  padding:8px;z-index:70;box-shadow:0 20px 50px rgba(0,0,0,.45)}',
+    '.mnav-drop.open{display:block}',
+    '.mnav-drop a{display:block;font-size:14.5px;font-weight:500;color:' + soft + ';',
+    '  text-decoration:none;padding:12px 14px;border-radius:11px}',
+    '.mnav-drop a.on{color:' + accent + ';background:' + accBg + ';font-weight:600}',
+    '.mnav-drop a:active{background:' + hover + '}',
+    '@media(max-width:860px){',
     '  .mnav{margin-bottom:18px}',
-    '  .mnav-cap{width:100%;border-radius:16px;padding:8px 10px}',
-    '  .mnav-logo{display:none}',
-    '  .mnav-links{flex:1}',
+    '  .mnav-cap{padding:8px 10px;border-radius:14px}',
+    '  .mnav-burger{display:grid}',
+    '  .mnav-links{display:none}',
+    '  .mnav-logo{font-size:15px}',
     '}'
   ].join('');
 }
+
+var ICON_BURGER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+  'stroke-width="2" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/>' +
+  '<path d="M4 17h16"/></svg>';
 
 var ICON_REFRESH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
   'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
@@ -141,17 +163,28 @@ function build() {
            '<span class="mnav-tip">' + esc(s.name) + ' — перевіряю…</span></span>';
   }).join('');
 
+  // Той самий список двічі: у рядку для великого екрана і в випадайці
+  // для телефона. Генерується з одного PAGES, тож розійтись вони не можуть.
+  var drop = PAGES.map(function (p) {
+    var on = p.href === here ? ' class="on"' : '';
+    return '<a href="' + p.href + '"' + on + '>' + esc(p.label) + '</a>';
+  }).join('');
+
   var wrap = document.createElement('div');
   wrap.className = 'mnav';
   wrap.innerHTML =
     '<div class="mnav-cap">' +
+      '<button class="mnav-burger" id="mnav-burger" aria-label="Меню">' +
+        ICON_BURGER + '</button>' +
       '<a href="home.html" class="mnav-logo">Matro<i>.</i></a>' +
       '<nav class="mnav-links">' + links + '</nav>' +
+      '<span class="mnav-grow"></span>' +
       '<span class="mnav-sep"></span>' +
       '<span class="mnav-dots">' + dots + '</span>' +
       '<button class="mnav-btn" id="mnav-refresh" title="Оновити CRM і дзвінки">' +
         ICON_REFRESH + '</button>' +
-    '</div>';
+    '</div>' +
+    '<div class="mnav-drop" id="mnav-drop">' + drop + '</div>';
   return wrap;
 }
 
@@ -238,6 +271,24 @@ function hookRefresh() {
   });
 }
 
+function hookBurger() {
+  var b = document.getElementById('mnav-burger');
+  var d = document.getElementById('mnav-drop');
+  if (!b || !d) return;
+  b.addEventListener('click', function (e) {
+    e.stopPropagation();
+    d.classList.toggle('open');
+  });
+  // Клік повз меню закриває його. Без цього на телефоні випадайка
+  // лишалась висіти поверх сторінки, і закрити її можна було лише
+  // повторним тиком точно по бутерброду.
+  document.addEventListener('click', function (e) {
+    if (d.classList.contains('open') && !d.contains(e.target)) {
+      d.classList.remove('open');
+    }
+  });
+}
+
 function init() {
   if (document.querySelector('.mnav')) return;
   var host = document.querySelector('.wrap') || document.body;
@@ -247,6 +298,7 @@ function init() {
   host.insertBefore(build(), host.firstChild);
   paintStatus();
   hookRefresh();
+  hookBurger();
   // Сторінку тримають відкритою годинами — крапки мають жити.
   setInterval(paintStatus, 120000);
 }
