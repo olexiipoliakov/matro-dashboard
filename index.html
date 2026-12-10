@@ -313,7 +313,6 @@
       </div>
       <div class="sub">Meta Ads · ефективність кампаній</div>
     </div>
-    <div class="meta-line">Період: <b id="period">—</b><br>Оновлено: <b id="updated">—</b></div>
   </header>
 
   <!-- переключатель аккаунтов -->
@@ -852,8 +851,12 @@ function showFreshness(){
 }
 
 function render(){
-  document.getElementById('period').textContent=(curFrom&&curTo)?(fmtDate(curFrom)+' — '+fmtDate(curTo)):(DATA.period||'—');
-  document.getElementById('updated').textContent=DATA.generated_at||'—';
+  // Плашку «Період / Оновлено» прибрано з шапки — свіжість видно по
+  // крапках у капсулі меню. Записи лишаємо, але тільки якщо є куди.
+  const elPeriod=document.getElementById('period');
+  if(elPeriod) elPeriod.textContent=(curFrom&&curTo)?(fmtDate(curFrom)+' — '+fmtDate(curTo)):(DATA.period||'—');
+  const elUpd=document.getElementById('updated');
+  if(elUpd) elUpd.textContent=DATA.generated_at||'—';
   showFreshness();
   // период для плашки баннеров
   const bpEl=document.getElementById('bp-period');

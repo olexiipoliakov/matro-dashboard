@@ -310,13 +310,6 @@
        капсулі меню (nav.js), а статус інтеграцій — крапками в ній же.
        Тримати ті самі крапки у двох місцях означало б, що рано чи пізно
        вони почнуть суперечити одна одній. Лишається дата. -->
-  <header>
-    <div></div>
-    <div class="head-right">
-      <div class="date-pill"><i data-lucide="calendar"></i><span id="today-date">—</span></div>
-    </div>
-  </header>
-
   <div class="kpi-bar">
     <button class="pbtn active" id="kb-today" onclick="kpiPreset('today',this)">Сьогодні</button>
     <button class="pbtn" id="kb-yest" onclick="kpiPreset('yesterday',this)">Вчора</button>
@@ -326,10 +319,6 @@
       <input type="date" id="kb-date" onchange="kpiPickDay(this.value)" title="Один конкретний день">
       <button class="arr" id="kb-next" onclick="kpiStep(1)" title="Наступний день">▶</button>
     </div>
-    <button class="kpi-refresh" id="crm-refresh" onclick="refreshCRM()">
-      <i data-lucide="refresh-cw"></i> Оновити
-      <span class="age" id="crm-refresh-age">—</span>
-    </button>
   </div>
 
   <div class="kpi-row">
@@ -510,7 +499,6 @@
 function icons(){ try{ if(window.lucide) lucide.createIcons(); }catch(e){} }
 icons();
 
-document.getElementById('today-date').textContent = new Intl.DateTimeFormat('uk-UA',{day:'numeric',month:'long',year:'numeric',weekday:'long'}).format(new Date());
 
 
 function setSys(id, ok){
