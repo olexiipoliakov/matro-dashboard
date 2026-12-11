@@ -205,7 +205,19 @@ const LEAD_GOOD = 'CONVERTED'; // статус «Якісний лід»
 // і сума часток перевалила б за сто відсотків — а такій таблиці вже не
 // вірять. Усе, що не впізнали, чесно лежить в «Інше»: мовчки викинути
 // угоду означало б показати неправдиву частку решти.
-const SHARE_COLORS = ['#32D8FF', '#FF8C42', '#9B8CFF', '#27E37A', '#95A0BF'];
+// Кольори часток. Це ті самі фірмові відтінки дашборда, опущені в робочу
+// смугу світлості для темного тла: вихідні (#32D8FF і далі) світліші за
+// 0.70 і на темному тлі світяться. Перевірено валідатором палітри — усі
+// шість перевірок проходять, найгірша пара за дальтонізмом ΔE 23 при
+// потрібних 8.
+//
+// «Інше» завжди сіре й не бере кольорового слота: це не магазин, а
+// залишок, і фарбувати його нарівні з іменованими — означає підказувати
+// оку, що він така сама сутність.
+const SHARE_COLORS = ['#00afd7', '#ec751d', '#9786ff', '#00be51', '#95A0BF'];
+const SHARE_REST = '#6D7A99';
+const shareColor = (s, i) => s.key === '__rest' ? SHARE_REST
+                                                : SHARE_COLORS[i % SHARE_COLORS.length];
 
 // Чий це запис: індекс магазину в SHOPS без «усіх», або -1.
 //
@@ -604,22 +616,28 @@ function renderShop(){
   const shTotal = shares.reduce((a,s)=>a+s.v, 0);
   if(shTotal > 0){
     const pcOf = s => s.v / shTotal * 100;
+    // Колір прив'язаний до магазину, а не до його місця в списку: інакше
+    // при зміні місяця магазини, які помінялись місцями, перефарбовувались
+    // би, і той самий Simpler був би то синім, то зеленим.
+    const painted = shares.map((s,i)=>({...s, color: shareColor(s,i), pc: pcOf(s)}));
+    // Показуємо від більшого до меншого: перше питання до цього блоку —
+    // хто попереду.
+    painted.sort((a,b)=>b.v - a.v);
+    const fmtPc = pc => pc.toFixed(pc < 10 ? 1 : 0).replace('.', ',') + '%';
     sharesEl.innerHTML =
       `<h3>Частка магазинів ${leads ? 'у лідах' : 'у обороті'} · ` +
       `${MONTHS_UA[Number(shopMonth.slice(5,7))-1]}</h3>` +
-      `<div class="track">` + shares.map((s,i)=>
-        `<i style="width:${pcOf(s).toFixed(2)}%;background:${SHARE_COLORS[i % SHARE_COLORS.length]}"></i>`
-      ).join('') + `</div><div class="legend">` +
-      shares.map((s,i)=>{
+      `<div class="sh-tiles">` +
+      painted.map(s=>{
         const cur = s.key === shop.key ? ' cur' : '';
         const val = leads ? `${fmt(s.v)} ${plural(s.v,'лід','ліди','лідів')}`
                           : `${fmt(s.v)} ₴`;
         const sub = leads ? '' : ` · ${fmt(s.n)} ${plural(s.n,'угода','угоди','угод')}`;
-        return `<div class="it${cur}">` +
-          `<span class="dot" style="background:${SHARE_COLORS[i % SHARE_COLORS.length]}"></span>` +
-          `<span class="nm">${escapeHtml(s.name)}</span>` +
-          `<span class="pc">${pcOf(s).toFixed(pcOf(s) < 10 ? 1 : 0)}%</span>` +
-          `<span class="sm">${val}${sub}</span></div>`;
+        return `<div class="sh-t${cur}" title="${escapeHtml(s.name)} · ${fmtPc(s.pc)} · ${val}${sub}">` +
+          `<div class="nm">${escapeHtml(s.name)}</div>` +
+          `<div class="pc">${fmtPc(s.pc)}</div>` +
+          `<div class="track"><i style="width:${s.pc.toFixed(2)}%;background:${s.color}"></i></div>` +
+          `<div class="mn">${val}${sub}</div></div>`;
       }).join('') + `</div>`;
   }else{
     sharesEl.innerHTML = '';

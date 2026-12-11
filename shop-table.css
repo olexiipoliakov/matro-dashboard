@@ -157,22 +157,41 @@
     table.shop th{padding:9px 11px}
     table.shop td{padding:8px 11px}
   }
-  .shop-shares{margin-top:10px;background:rgba(16,21,34,.82);border:1px solid var(--border);
-    border-radius:14px;padding:12px 14px}
+  /* ── частки магазинів ──
+     Раніше тут були смуга зверху й легенда знизу: щоб дізнатися частку,
+     око мусило знайти колір магазину в смузі, потім той самий колір у
+     легенді, а відсотки при цьому стояли на різній висоті й на різній
+     відстані від краю. Тепер плитка на магазин — як решта показників на
+     сторінці: великий відсоток читається одразу, смуга під ним показує
+     вагу, сума й угоди дрібним. */
+  .shop-shares{margin-top:10px}
   .shop-shares:empty{display:none}
   .shop-shares h3{font-size:10px;text-transform:uppercase;letter-spacing:.8px;
-    color:var(--ink-dim);font-weight:600;margin-bottom:10px}
-  .shop-shares .track{display:flex;height:10px;border-radius:5px;overflow:hidden;
-    background:rgba(255,255,255,.05);margin-bottom:12px}
-  .shop-shares .track i{display:block;height:100%}
-  .shop-shares .legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
-  .shop-shares .it{display:flex;align-items:baseline;gap:8px;font-size:12.5px}
-  .shop-shares .dot{width:9px;height:9px;border-radius:3px;flex:0 0 auto;
-    align-self:center}
-  .shop-shares .nm{color:var(--ink-soft)}
-  .shop-shares .it.cur .nm{color:var(--ink);font-weight:600}
-  .shop-shares .pc{font-weight:700;font-variant-numeric:tabular-nums;margin-left:auto}
-  .shop-shares .sm{font-size:11px;color:var(--ink-dim);font-variant-numeric:tabular-nums}
+    color:var(--ink-dim);font-weight:600;margin:0 0 10px 2px}
+  .sh-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+  .sh-t{background:rgba(16,21,34,.82);border:1px solid var(--border);
+    border-radius:14px;padding:13px 15px;min-width:0;
+    transition:border-color 200ms ease}
+  .sh-t:hover{border-color:var(--border-strong)}
+  /* Магазин, відкритий у таблиці вище, підсвічений: інакше в ряду з
+     чотирьох однакових плиток незрозуміло, про кого зараз таблиця. */
+  .sh-t.cur{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.045)}
+  .sh-t .nm{font-size:11.5px;color:var(--ink-soft);white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;margin-bottom:6px}
+  .sh-t.cur .nm{color:var(--ink);font-weight:600}
+  /* Пропорційні цифри, не табличні: у великому кеглі tabular-nums робить
+     число розрідженим, а вирівнювати тут нема з чим — плитки окремі. */
+  .sh-t .pc{font-size:25px;font-weight:700;letter-spacing:-.6px;line-height:1.05}
+  .sh-t .track{height:4px;border-radius:2px;background:rgba(255,255,255,.07);
+    overflow:hidden;margin:9px 0 8px}
+  .sh-t .track i{display:block;height:100%;border-radius:2px}
+  .sh-t .mn{font-size:11px;color:var(--ink-dim);font-variant-numeric:tabular-nums;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:640px){
+    .sh-tiles{grid-template-columns:1fr 1fr;gap:8px}
+    .sh-t{padding:11px 13px}
+    .sh-t .pc{font-size:21px}
+  }
   .shop-reasons{margin-top:10px;background:rgba(16,21,34,.82);border:1px solid var(--border);
     border-radius:14px;padding:12px 14px}
   .shop-reasons:empty{display:none}
