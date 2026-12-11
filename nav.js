@@ -18,6 +18,14 @@
 (function () {
 'use strict';
 
+// Повний список — запасний варіант на випадок, коли /api/me не відповів.
+// Справжній список приходить із сервера: він знає, які сторінки відкриті
+// саме цій людині, і малювати решту означало б показувати двері, за
+// якими її зустріне «немає доступу».
+//
+// Приховані пункти — ввічливість, а не захист. Захист стоїть на сервері
+// (requires_page), і сторінка не відкриється, навіть якщо адресу ввести
+// руками.
 var PAGES = [
   {href: 'home.html',      label: 'Головна'},
   {href: 'index.html',     label: 'SMM'},
@@ -31,6 +39,7 @@ var PAGES = [
   // окремий обробник, бо в неї свій, вужчий доступ.
   {href: '/dumping',       label: 'Демпінг'}
 ];
+var ME = null;
 
 // Поріг свіжості в хвилинах у кожного свій, бо джерела живуть із різною
 // швидкістю. CRM і дзвінки пересобираються що півгодини — якщо файлу
@@ -299,8 +308,7 @@ function hookBurger() {
   });
 }
 
-function init() {
-  if (document.querySelector('.mnav')) return;
+function mount() {
   var host = document.querySelector('.wrap') || document.body;
   var st = document.createElement('style');
   st.textContent = css(isLight());
@@ -311,6 +319,24 @@ function init() {
   hookBurger();
   // Сторінку тримають відкритою годинами — крапки мають жити.
   setInterval(paintStatus, 120000);
+}
+
+function init() {
+  if (document.querySelector('.mnav')) return;
+  // Спершу питаємо сервер, що цій людині відкрито, і лише потім малюємо.
+  // Намалювати повне меню, а потім прибрати зайве — означає на частку
+  // секунди показати пункти, яких людина бачити не повинна.
+  fetch('/api/me', {headers: {'Accept': 'application/json'}})
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      if (d && Array.isArray(d.menu) && d.menu.length) {
+        ME = d;
+        PAGES = d.menu.map(function (p) { return {href: p.href, label: p.label}; });
+        if (d.admin) PAGES.push({href: '/admin', label: 'Доступи'});
+      }
+    })
+    .catch(function () { /* не відповів — лишаємо повний список */ })
+    .then(function () { if (!document.querySelector('.mnav')) mount(); });
 }
 
 if (document.readyState === 'loading') {

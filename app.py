@@ -19,6 +19,8 @@ from functools import wraps
 
 import requests
 from flask import Flask, request, send_from_directory, Response, jsonify, redirect
+
+import users_store
 from itsdangerous import URLSafeTimedSerializer
 from apscheduler.schedulers.background import BackgroundScheduler
 
@@ -74,6 +76,55 @@ VOICE_PASS = os.environ.get("VOICE_PASSWORD", "")
 # Чому JSON, а не «логін:пароль через кому»: у паролях бувають і двокрапка,
 # і кома, і тоді такий рядок розбирається тихо й неправильно.
 STAFF_SCOPES = ("dumping",)
+
+# ── Сторінки й доступ до них ─────────────────────────────────────────────
+#
+# Один реєстр на весь дашборд: ключ сторінки, її файл, назва в меню і
+# файли даних, без яких вона порожня. Перевірка прав ходить сюди, меню
+# будується звідси ж, адмінка показує звідси ж список галочок. Доки це
+# одне місце, не буває стану «сторінку закрили, а її json віддається».
+#
+# Головна — особливий випадок: вона показує зведення з усіх розділів.
+# Тому доступ до неї дає лише саму сторінку, а кожна картка на ній
+# з'являється тільки з правом на свій розділ (див. /api/me і home.html).
+PAGES = [
+    {"key": "home",     "file": "home.html",      "label": "Головна"},
+    {"key": "smm",      "file": "index.html",     "label": "SMM"},
+    {"key": "seo",      "file": "seo.html",       "label": "SEO"},
+    {"key": "crm",      "file": "bitrix.html",    "label": "CRM"},
+    {"key": "managers", "file": "managers.html",  "label": "Менеджери"},
+    {"key": "calls",    "file": "ringostat.html", "label": "Дзвінки"},
+    {"key": "rozetka",  "file": "rozetka.html",   "label": "Rozetka"},
+    {"key": "audit",    "file": "audit.html",     "label": "Аудит"},
+    {"key": "dumping",  "file": "dumping.html",   "label": "Демпінг", "route": "/dumping"},
+]
+PAGE_KEYS = [p["key"] for p in PAGES]
+FILE_PAGE = {p["file"]: p["key"] for p in PAGES}
+
+# Файл даних → розділи, яким він потрібен. Доступ дає будь-який із них.
+#
+# Це головне, що тут закривається. Сховати сторінку CRM і лишити
+# bitrix_data.json відкритим означало б не сховати нічого: там ті самі
+# угоди й суми, тільки без оформлення.
+DATA_PAGES = {
+    "bitrix_data.json":    {"crm", "managers"},
+    "bitrix_history.json": {"crm"},
+    "data.json":           {"smm"},
+    "data2.json":          {"smm"},
+    "data3.json":          {"smm"},
+    "seo_data.json":       {"seo"},
+    "ringostat_data.json": {"calls", "crm", "managers"},
+    "rozetka_data.json":   {"rozetka"},
+    "audit_data.json":     {"audit"},
+    "feed_data.json":      {"audit"},
+}
+# Спільне майно: стилі, скрипти, іконка. Їх віддаємо кожному, хто взагалі
+# зайшов, — в них немає даних, а без них сторінка не намалюється.
+COMMON_FILES = {
+    "favicon.ico", "nav.js", "shop-table.css", "shop-table.js",
+    "camp-filter.js", "kpi-trend.js", "history-months.js", "gong.js",
+    "smm-crm.js",
+}
 
 
 def _parse_staff(raw):
@@ -150,7 +201,39 @@ def check_login(username, password):
     for s in STAFF:
         if _eq(u, s["user"]) and _eq(password, s["pass"]):
             found = found or {"scope": s["scope"], "name": s["name"], "user": s["user"]}
+    # Люди з таблиці — останніми: адмін і вузькі входи зі змінних
+    # середовища мають пріоритет, щоб запис у таблиці не міг перехопити
+    # логін власника.
+    if not found:
+        who = users_store.authenticate(u, password)
+        if who:
+            found = {"scope": "user", "name": who["name"], "user": who["login"]}
+            users_store.note_login(who["login"])
     return found
+
+
+def my_pages(who=None):
+    """Які сторінки відкриті цій людині ПРОСТО ЗАРАЗ.
+
+    Читаємо зі сховища на кожен запит, а не беремо з cookie. Інакше
+    «забрати доступ» означало б «почекати тридцять днів, поки протухне
+    cookie» — тобто не забрати.
+    """
+    who = who or current_identity()
+    if not who:
+        return set()
+    if who["scope"] == "all":
+        return set(PAGE_KEYS) | {"admin"}
+    if who["scope"] == "dumping":
+        return {"dumping"}
+    if who["scope"] == "user":
+        return users_store.allowed_pages(who["user"]) & set(PAGE_KEYS)
+    return set()
+
+
+def is_admin():
+    who = current_identity()
+    return bool(who and who["scope"] == "all")
 
 
 def current_identity():
@@ -209,25 +292,54 @@ def requires_auth(f):
     return decorated
 
 
-def requires_scope(*scopes):
-    """Пускає власника вказаної області — і завжди пускає "all".
+def requires_login(f):
+    """Будь-хто, хто взагалі зайшов. Для того, що не містить даних, —
+    статусу збору для шапки, наприклад."""
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not DASH_PASS:
+            return Response("DASHBOARD_PASSWORD не задано на сервері.", 500)
+        if not current_identity():
+            return _deny()
+        return f(*args, **kwargs)
+    return decorated
 
-    Окремий декоратор, а не прапорець у requires_auth: так у коді видно,
-    що саме відкрито вужчому входу, і ненавмисно розширити доступ однією
-    правкою не вийде.
-    """
-    allowed = set(scopes) | {"all"}
 
+def requires_page(page):
+    """Пускає того, кому відкрита ця сторінка. Адмін проходить завжди."""
     def wrap(f):
         @wraps(f)
         def decorated(*args, **kwargs):
             if not DASH_PASS:
                 return Response("DASHBOARD_PASSWORD не задано на сервері.", 500)
-            if current_scope() in allowed:
+            if not current_identity():
+                return _deny()
+            if page in my_pages():
                 return f(*args, **kwargs)
-            return _deny()
+            return _forbidden(page)
         return decorated
     return wrap
+
+
+def _forbidden(page=""):
+    """403, а не редирект на вхід. Людина залогінена — просто сюди їй не
+    можна, і пропонувати їй увійти ще раз означає вдавати, що проблема в
+    паролі. Відправляємо на першу доступну їй сторінку."""
+    if _is_navigation():
+        home = next((p for p in PAGES if p["key"] in my_pages()), None)
+        where = (home.get("route") or home["file"]) if home else "/login"
+        label = home["label"] if home else "вхід"
+        return Response(
+            "<!doctype html><meta charset='utf-8'>"
+            "<title>Немає доступу</title>"
+            "<style>body{background:#070B14;color:#95A0BF;font:15px/1.6 -apple-system,"
+            "system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0;"
+            "text-align:center}a{color:#FF8C42}</style>"
+            "<div><p>Ця сторінка вам не відкрита.</p>"
+            f"<p><a href='{where}'>Перейти до «{label}»</a></p></div>",
+            403, {"Content-Type": "text/html; charset=utf-8"})
+    return Response(json.dumps({"error": "forbidden", "page": page}), 403,
+                    {"Content-Type": "application/json; charset=utf-8"})
 
 # ── Фонові прогони fetch-скриптів ────────────────────────────────────────
 # Остання доля кожного скрипта: {назва: {ok, code, finished_at, note}}.
@@ -383,7 +495,7 @@ def start_bitrix_refresh(days=0):
 
 
 @app.route("/api/bitrix/refresh", methods=["POST"])
-@requires_auth
+@requires_page("crm")
 def bitrix_refresh():
     if not start_bitrix_refresh(_asked_days()):
         return jsonify({"status": "already_running"}), 409
@@ -391,7 +503,7 @@ def bitrix_refresh():
 
 
 @app.route("/api/bitrix/refresh/status")
-@requires_auth
+@requires_page("crm")
 def bitrix_refresh_status():
     # Чи живий процес — знає тільки сервер; час зрізу читаємо з самого файлу,
     # щоб сторінка могла зрозуміти, що дані вже змінились, і перечитати їх.
@@ -525,7 +637,7 @@ def _asked_days():
 
 
 @app.route("/api/ringostat/refresh", methods=["POST"])
-@requires_auth
+@requires_page("calls")
 def ringostat_refresh():
     if not start_ring_refresh(_asked_days()):
         return jsonify({"status": "already_running"}), 409
@@ -533,7 +645,7 @@ def ringostat_refresh():
 
 
 @app.route("/api/ringostat/refresh/status")
-@requires_auth
+@requires_page("calls")
 def ringostat_refresh_status():
     stamp = ""
     f = BASE_DIR / "ringostat_data.json"
@@ -705,6 +817,8 @@ def login():
     # одразу після того, як щойно увійшла, і вирішує, що пароль не працює.
     if scope == "dumping":
         return redirect("/dumping", code=302)
+    if scope == "user":
+        return redirect("/", code=302)
 
     if request.method == "GET":
         return _login_page(nxt=nxt)
@@ -730,6 +844,9 @@ def login():
         "all": None,
         "voice": f"/voice/{VOICE_KEY}/" if VOICE_KEY else "/login",
         "dumping": "/dumping",
+        # Людина з таблиці йде на «/», а корінь уже сам відправить її на
+        # першу відкриту їй сторінку — рахувати це двічі ні до чого.
+        "user": "/",
     }
     target = nxt if got == "all" else HOME_FOR.get(got, "/login")
     if got == "voice" and not nxt.startswith("/voice/"):
@@ -766,9 +883,24 @@ def favicon_route():
 
 # ── Раздача сторінок дашборду (з паролем) ────────────────────────────────
 @app.route("/")
-@requires_auth
 def index_route():
-    return send_from_directory(BASE_DIR, "home.html")
+    """Корінь веде на першу доступну людині сторінку.
+
+    У більшості це головна. Але в того, кому відкрито лише SEO, головна
+    порожня, а в менеджера з демпінгу її взагалі немає — відправляти їх
+    на «немає доступу» одразу після входу безглуздо.
+    """
+    if not DASH_PASS:
+        return Response("DASHBOARD_PASSWORD не задано на сервері.", 500)
+    if not current_identity():
+        return _deny()
+    mine = my_pages()
+    if "home" in mine:
+        return send_from_directory(BASE_DIR, "home.html")
+    first = next((p for p in PAGES if p["key"] in mine), None)
+    if not first:
+        return _forbidden("home")
+    return redirect(first.get("route") or ("/" + first["file"]), code=302)
 
 # ── Сторінка з текстами для озвучки ──────────────────────────────────────
 #
@@ -965,13 +1097,13 @@ def _dump_call(fn, *a, **kw):
 
 
 @app.route("/dumping")
-@requires_scope("dumping")
+@requires_page("dumping")
 def dumping_page():
     return send_from_directory(BASE_DIR, "dumping.html")
 
 
 @app.route("/api/dumping/state")
-@requires_scope("dumping")
+@requires_page("dumping")
 def dumping_state():
     who = current_identity() or {}
     return jsonify({
@@ -982,7 +1114,7 @@ def dumping_state():
 
 
 @app.route("/api/dumping/shop", methods=["POST"])
-@requires_scope("dumping")
+@requires_page("dumping")
 def dumping_shop():
     d = request.get_json(silent=True) or {}
     return _dump_call(
@@ -995,7 +1127,7 @@ def dumping_shop():
 
 
 @app.route("/api/dumping/shop/archive", methods=["POST"])
-@requires_scope("dumping")
+@requires_page("dumping")
 def dumping_shop_archive():
     d = request.get_json(silent=True) or {}
     return _dump_call(dumping_store.archive_shop,
@@ -1004,7 +1136,7 @@ def dumping_shop_archive():
 
 
 @app.route("/api/dumping/task", methods=["POST"])
-@requires_scope("dumping")
+@requires_page("dumping")
 def dumping_task():
     d = request.get_json(silent=True) or {}
     return _dump_call(dumping_store.add_task,
@@ -1013,7 +1145,7 @@ def dumping_task():
 
 
 @app.route("/api/dumping/task/close", methods=["POST"])
-@requires_scope("dumping")
+@requires_page("dumping")
 def dumping_task_close():
     d = request.get_json(silent=True) or {}
     return _dump_call(dumping_store.close_task,
@@ -1022,7 +1154,7 @@ def dumping_task_close():
 
 
 @app.route("/api/dumping/call", methods=["POST"])
-@requires_scope("dumping")
+@requires_page("dumping")
 def dumping_call():
     d = request.get_json(silent=True) or {}
     return _dump_call(dumping_store.add_call,
@@ -1032,14 +1164,154 @@ def dumping_call():
                       d.get("next_text", ""), d.get("next_due", ""))
 
 
+# ── Хто я і що мені відкрито ─────────────────────────────────────────────
+# Цим живе меню: воно малює лише ті сторінки, які людина може відкрити.
+# Ховати пункти меню — не захист (захист на сервері, вище), а ввічливість:
+# не показувати дверей, які все одно замкнені.
+@app.route("/api/me")
+def api_me():
+    who = current_identity()
+    if not who:
+        return jsonify({"error": "auth_required"}), 401
+    mine = my_pages(who)
+    return jsonify({
+        "name": who.get("name", ""),
+        "login": who.get("user", ""),
+        "admin": who["scope"] == "all",
+        "pages": [p["key"] for p in PAGES if p["key"] in mine],
+        "menu": [{"key": p["key"], "label": p["label"],
+                  "href": p.get("route") or p["file"]}
+                 for p in PAGES if p["key"] in mine],
+    })
+
+
+# ── Адмінка: люди й доступи ──────────────────────────────────────────────
+#
+# Важливе, що тут НЕ можна і тому не зламається:
+#   · власник дашборду живе у змінних середовища, а не в таблиці. Його
+#     не видно в списку, його неможливо видалити чи вимкнути звідси.
+#     Хоч би що сталося з таблицею, вхід власника працює;
+#   · паролі зберігаються лише хешем, подивитись чужий неможливо —
+#     можна тільки задати новий;
+#   · права читаються на кожен запит, тож «відключив» працює одразу,
+#     а не через тридцять днів, коли протухне cookie.
+def _admin_only(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not DASH_PASS:
+            return Response("DASHBOARD_PASSWORD не задано на сервері.", 500)
+        if not current_identity():
+            return _deny()
+        if not is_admin():
+            return _forbidden("admin")
+        return f(*args, **kwargs)
+    return decorated
+
+
+def _users_call(fn, *a, **kw):
+    try:
+        return jsonify({"ok": True, "result": fn(*a, **kw)})
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+    except users_store.StorageError as e:
+        return jsonify({"ok": False, "error": str(e)}), 503
+    except Exception as e:
+        print(f"[admin] {type(e).__name__}: {e}", flush=True)
+        return jsonify({"ok": False, "error": f"Помилка сервера: {type(e).__name__}"}), 500
+
+
+@app.route("/admin")
+@_admin_only
+def admin_page():
+    return send_from_directory(BASE_DIR, "admin.html")
+
+
+@app.route("/api/admin/state")
+@_admin_only
+def admin_state():
+    who = current_identity() or {}
+    return jsonify({
+        "users": users_store.list_users(),
+        "pages": [{"key": p["key"], "label": p["label"]} for p in PAGES],
+        "storage": users_store.status(),
+        "me": who.get("name", ""),
+        # Входи зі змінних середовища показуємо окремо й лише для відома:
+        # правити їх можна тільки на Render.
+        "env_logins": ([{"user": DASH_USER, "what": "власник, повний доступ"}]
+                       + ([{"user": VOICE_USER, "what": "озвучка"}] if VOICE_PASS else [])
+                       + [{"user": s["user"], "what": f"{s['name']} · {s['scope']}"}
+                          for s in STAFF]),
+    })
+
+
+@app.route("/api/admin/user", methods=["POST"])
+@_admin_only
+def admin_save_user():
+    d = request.get_json(silent=True) or {}
+    login = (d.get("login") or "").strip()
+    if login.lower() in {DASH_USER.lower(), VOICE_USER.lower()} \
+            or any(login.lower() == s["user"].lower() for s in STAFF):
+        return jsonify({"ok": False, "error":
+                        "Цей логін заданий у змінних середовища — міняти його "
+                        "можна тільки на Render."}), 400
+    pw = d.get("password")
+    return _users_call(users_store.save_user,
+                       login=login, name=d.get("name", ""),
+                       pages=d.get("pages") or [],
+                       password=(pw if pw else None),
+                       active=bool(d.get("active", True)),
+                       note=d.get("note", ""))
+
+
+@app.route("/api/admin/user/delete", methods=["POST"])
+@_admin_only
+def admin_delete_user():
+    d = request.get_json(silent=True) or {}
+    return _users_call(users_store.delete_user, (d.get("login") or "").strip())
+
+
+@app.route("/api/admin/suggest-password")
+@_admin_only
+def admin_suggest():
+    return jsonify({"password": users_store.suggest_password()})
+
+
 @app.route("/<path:filename>")
-@requires_auth
 def static_route(filename):
+    """Будь-який файл дашборду — але тільки той, на який є право.
+
+    Перевіряємо не лише .html, а й json із даними. Сховати сторінку CRM і
+    лишити bitrix_data.json відкритим — це не сховати нічого: у файлі ті
+    самі угоди й суми, просто без оформлення.
+    """
+    if not DASH_PASS:
+        return Response("DASHBOARD_PASSWORD не задано на сервері.", 500)
+    if not current_identity():
+        return _deny()
     # На всякий випадок не віддаємо файли поза папкою проєкту й нічого з
     # прихованих/системних шляхів.
     safe = (BASE_DIR / filename).resolve()
     if BASE_DIR.resolve() not in safe.parents and safe != BASE_DIR.resolve():
         return "not found", 404
+
+    base = filename.split("/")[0]
+    mine = my_pages()
+    if base in COMMON_FILES or filename in COMMON_FILES:
+        pass                                    # спільне майно, даних немає
+    elif base in FILE_PAGE:                     # сторінка дашборду
+        if FILE_PAGE[base] not in mine:
+            return _forbidden(FILE_PAGE[base])
+    elif base in DATA_PAGES:                    # файл з даними
+        if not (DATA_PAGES[base] & mine):
+            return _forbidden(base)
+    elif base == "images":                      # банери Meta
+        if "smm" not in mine:
+            return _forbidden("smm")
+    elif "admin" not in mine:
+        # Усе інше — тільки адміну. Правило навмисно «заборонено, доки не
+        # дозволено»: новий файл у репозиторії не має ставати публічним
+        # лише тому, що про нього забули написати тут.
+        return _forbidden(base)
     return send_from_directory(BASE_DIR, filename)
 
 # ── FAQ: правила роботи на сторінці менеджерів ───────────────────────────
@@ -1050,13 +1322,13 @@ import faq_store
 
 
 @app.route("/api/faq", methods=["GET"])
-@requires_auth
+@requires_page("managers")
 def faq_list():
     return jsonify({"items": faq_store.list_items(), **faq_store.status()})
 
 
 @app.route("/api/faq", methods=["POST"])
-@requires_auth
+@requires_page("managers")
 def faq_add():
     data = request.get_json(silent=True) or {}
     question = (data.get("question") or "").strip()
@@ -1073,7 +1345,7 @@ def faq_add():
 
 
 @app.route("/api/faq/<item_id>", methods=["PUT"])
-@requires_auth
+@requires_page("managers")
 def faq_update(item_id):
     data = request.get_json(silent=True) or {}
     try:
@@ -1091,7 +1363,7 @@ def faq_update(item_id):
 
 
 @app.route("/api/faq/<item_id>", methods=["DELETE"])
-@requires_auth
+@requires_page("managers")
 def faq_delete(item_id):
     try:
         removed = faq_store.delete_item(item_id)
@@ -1109,13 +1381,13 @@ import points_store
 
 
 @app.route("/api/points/settings", methods=["GET"])
-@requires_auth
+@requires_page("managers")
 def points_settings_get():
     return jsonify({"settings": points_store.get_settings(), **points_store.status()})
 
 
 @app.route("/api/points/settings", methods=["POST"])
-@requires_auth
+@requires_page("managers")
 def points_settings_set():
     data = request.get_json(silent=True) or {}
     try:
@@ -1126,7 +1398,7 @@ def points_settings_set():
 
 
 @app.route("/api/data/status")
-@requires_auth
+@requires_login
 def data_status():
     """Що є на диску і чим це зібрано. Відповідає на питання «чому немає
     даних» без походу в логи Render."""
@@ -1157,7 +1429,7 @@ def healthz():
 RINGOSTAT_AUTH_KEY = os.environ.get("RINGOSTAT_AUTH_KEY", "")
 
 @app.route("/api/ringostat/status")
-@requires_auth
+@requires_page("calls")
 def ringostat_status():
     if not RINGOSTAT_AUTH_KEY:
         return jsonify({"error": "RINGOSTAT_AUTH_KEY не задано на сервері"}), 500
@@ -1461,7 +1733,7 @@ def _feed_worker():
 
 
 @app.route("/api/feed/refresh", methods=["POST"])
-@requires_auth
+@requires_page("audit")
 def feed_refresh():
     global _feed_running
     with _feed_lock:
@@ -1473,7 +1745,7 @@ def feed_refresh():
 
 
 @app.route("/api/feed/status")
-@requires_auth
+@requires_page("audit")
 def feed_status():
     stamp = ""
     data = _read_json("feed_data.json")
@@ -1486,7 +1758,7 @@ def feed_status():
 
 
 @app.route("/api/audit/scan", methods=["POST"])
-@requires_auth
+@requires_page("audit")
 def audit_scan():
     if not start_audit():
         return jsonify({"status": "already_running"}), 409
@@ -1534,7 +1806,7 @@ def _read_json(name):
 
 
 @app.route("/api/audit/marks", methods=["GET"])
-@requires_auth
+@requires_page("audit")
 def audit_marks_list():
     urls, scopes = _current_problem_urls()
     return jsonify({"marks": audit_store.list_marks(urls, scopes),
@@ -1542,7 +1814,7 @@ def audit_marks_list():
 
 
 @app.route("/api/audit/marks", methods=["POST"])
-@requires_auth
+@requires_page("audit")
 def audit_marks_set():
     data = request.get_json(silent=True) or {}
     url = (data.get("url") or "").strip()
@@ -1563,7 +1835,7 @@ def audit_marks_set():
 
 
 @app.route("/api/audit/status")
-@requires_auth
+@requires_page("audit")
 def audit_status():
     # Прогрес пише сам audit.py; чи процес ще живий — знає тільки сервер,
     # тому "running" беремо звідси, а не з файлу (інакше впалий скан

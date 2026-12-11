@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Доступи · Matro</title>
+<link rel="icon" href="favicon.ico">
+<!--
+  Хто має доступ до яких сторінок.
+
+  Сторінку бачить лише власник дашборду. Сам власник живе у змінних
+  середовища на Render і в цьому списку не існує — його неможливо звідси
+  ні змінити, ні видалити, ні випадково вимкнути. Це свідомо: що б не
+  сталось із таблицею чи з цією сторінкою, вхід власника працюватиме.
+
+  Паролів тут не видно й видно не буде: у таблиці лежить тільки хеш.
+  Забув пароль — задається новий.
+-->
+<style>
+  :root{
+    --bg:#070B14; --card:rgba(16,21,34,.82);
+    --border:rgba(255,255,255,.06); --border-strong:rgba(255,255,255,.14);
+    --ink:#F7F8FB; --ink-soft:#95A0BF; --ink-dim:#5A6A8A;
+    --accent:#FF8C42; --accent-2:#FF6B35;
+    --success:#27E37A; --warning:#FFC84D; --danger:#FF5E6C; --info:#32D8FF;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--bg)}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1100px;margin:0 auto;padding:20px 24px 64px}
+  a{color:inherit}
+
+  h1{font-size:19px;font-weight:650;letter-spacing:-.3px;margin-bottom:4px}
+  .sub{font-size:12.5px;color:var(--ink-dim);margin-bottom:18px;line-height:1.6;max-width:760px}
+
+  .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .btn{font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+    border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--ink-soft);
+    border-radius:11px;padding:9px 15px;transition:all 160ms;white-space:nowrap}
+  .btn:hover:not(:disabled){color:var(--ink);border-color:var(--border-strong)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.main{background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#fff;border-color:transparent}
+  .btn.main:hover:not(:disabled){filter:brightness(1.08);color:#fff}
+  .btn.sm{font-size:12px;padding:6px 11px;border-radius:9px}
+  .btn.bad{color:var(--danger);border-color:rgba(255,94,108,.3)}
+  .ln{flex:1}
+
+  .msg{font-size:12.5px;line-height:1.55;border-radius:12px;padding:11px 14px;
+    margin-bottom:14px;border:1px solid}
+  .msg.warn{color:var(--warning);background:rgba(255,200,77,.08);border-color:rgba(255,200,77,.25)}
+  .msg.bad{color:var(--danger);background:rgba(255,94,108,.08);border-color:rgba(255,94,108,.25)}
+  .msg.ok{color:var(--success);background:rgba(39,227,122,.08);border-color:rgba(39,227,122,.25)}
+  .msg a{color:inherit}
+
+  .u{background:var(--card);border:1px solid var(--border);border-radius:14px;
+    margin-bottom:10px;overflow:hidden;transition:border-color 160ms}
+  .u:hover{border-color:var(--border-strong)}
+  .u.off{opacity:.55}
+  .uh{display:flex;align-items:center;gap:13px;padding:13px 16px;cursor:pointer}
+  .uh .nm{font-size:14.5px;font-weight:600;min-width:0}
+  .uh .nm span{display:block;font-size:11.5px;color:var(--ink-dim);font-weight:400}
+  .uh .sp{flex:1}
+  .pg{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:460px}
+  .pg b{font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:7px;
+    background:rgba(255,255,255,.05);color:var(--ink-soft);white-space:nowrap}
+  .pg i{font-style:normal;font-size:11.5px;color:var(--ink-dim)}
+  .arrow{color:var(--ink-dim);font-size:11px;transition:transform 200ms;flex-shrink:0}
+  .u.open .arrow{transform:rotate(90deg)}
+  .ub{display:none;border-top:1px solid var(--border);padding:16px}
+  .u.open .ub{display:block}
+
+  .form{display:grid;gap:11px}
+  .row{display:flex;gap:9px;flex-wrap:wrap}
+  .row > *{flex:1;min-width:150px}
+  label.f{font-size:11px;color:var(--ink-dim);display:block;margin-bottom:4px}
+  input[type=text],input[type=password]{font:inherit;font-size:13px;color:var(--ink);
+    background:rgba(255,255,255,.03);border:1px solid var(--border);
+    border-radius:10px;padding:9px 11px;outline:none;width:100%;
+    transition:border-color 160ms}
+  input:focus{border-color:rgba(255,140,66,.4)}
+  .boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px}
+  .cb{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;
+    padding:8px 11px;border-radius:10px;border:1px solid var(--border);
+    background:rgba(255,255,255,.02);transition:all 150ms}
+  .cb:hover{border-color:var(--border-strong)}
+  .cb input{accent-color:var(--accent);width:15px;height:15px;cursor:pointer;flex:none}
+  .cb.on{background:rgba(255,140,66,.08);border-color:rgba(255,140,66,.3)}
+  .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:3px}
+  .hint{font-size:11.5px;color:var(--ink-dim);line-height:1.6}
+  .hint b{color:var(--ink-soft)}
+
+  .env{background:rgba(255,255,255,.02);border:1px dashed var(--border-strong);
+    border-radius:14px;padding:13px 16px;margin-top:22px}
+  .env h2{font-size:11px;text-transform:uppercase;letter-spacing:.8px;
+    color:var(--ink-dim);font-weight:600;margin-bottom:9px}
+  .env .it{display:flex;gap:10px;font-size:12.5px;padding:4px 0;color:var(--ink-soft)}
+  .env .it b{color:var(--ink);font-weight:600;min-width:110px}
+  .env p{font-size:11.5px;color:var(--ink-dim);margin-top:9px;line-height:1.6}
+
+  .empty{font-size:13px;color:var(--ink-dim);padding:18px 2px}
+  @media(max-width:700px){
+    .wrap{padding:16px 14px 48px}
+    .uh{flex-wrap:wrap}
+    .pg{max-width:100%;justify-content:flex-start}
+    .uh .sp{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Доступи</h1>
+  <p class="sub">Хто заходить у дашборд і які сторінки йому відкриті.
+    Зміни діють одразу — людині не треба перезаходити, а відключеному
+    доступ закривається на наступному ж кліку.</p>
+
+  <div id="msg"></div>
+
+  <div class="bar">
+    <button class="btn main" id="add">+ Людина</button>
+    <span class="ln"></span>
+    <span class="hint" id="store"></span>
+  </div>
+
+  <div id="list"><div class="empty">Завантаження…</div></div>
+
+  <div class="env" id="env"></div>
+</div>
+
+<script>
+"use strict";
+const $  = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+let STATE = null;
+let OPEN = new Set();
+
+function say(text, kind){
+  $('#msg').innerHTML = text ? `<div class="msg ${kind||'warn'}">${text}</div>` : '';
+  if(kind === 'ok') setTimeout(()=>{ if($('.msg.ok')) say(''); }, 2600);
+}
+
+async function api(path, body){
+  const r = await fetch(path, body ? {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
+  } : undefined);
+  if(r.status === 401){ location.href = '/login?next=' + encodeURIComponent('/admin'); return null; }
+  let d = null;
+  try { d = await r.json(); } catch(e) {}
+  if(!r.ok || (d && d.ok === false)) throw new Error((d && d.error) || ('HTTP ' + r.status));
+  return d;
+}
+
+async function load(){
+  try{
+    STATE = await api('/api/admin/state');
+    if(STATE) render();
+  }catch(e){ say('Не вдалося завантажити: ' + esc(e.message), 'bad'); }
+}
+
+async function send(path, body, okText){
+  try{
+    await api(path, body);
+    await load();
+    if(okText) say(okText, 'ok');
+    return true;
+  }catch(e){ say('Не збереглося: ' + esc(e.message), 'bad'); return false; }
+}
+
+function render(){
+  const st = STATE.storage || {};
+  // Якщо таблиця недоступна, люди лягають у файл на Render, а він
+  // стирається при передеплої. Про це треба сказати вголос.
+  if(st.storage !== 'sheet'){
+    say('Доступи зараз зберігаються лише на сервері й зникнуть при оновленні дашборду. '
+      + 'Google-таблиця недоступна' + (st.detail ? ': ' + esc(st.detail) : '') + '.', 'bad');
+  }
+  $('#store').innerHTML = st.sheet_url
+    ? `зберігається у <a href="${esc(st.sheet_url)}" target="_blank" rel="noopener">таблиці</a>, вкладка ${esc(st.tab)}`
+    : '';
+
+  const users = STATE.users || [];
+  $('#list').innerHTML = users.length
+    ? users.map(card).join('')
+    : '<div class="empty">Поки нікого немає. Кнопка «+ Людина» вище.</div>';
+
+  $('#env').innerHTML = '<h2>Входи зі змінних середовища</h2>' +
+    (STATE.env_logins || []).map(e =>
+      `<div class="it"><b>${esc(e.user)}</b><span>${esc(e.what)}</span></div>`).join('') +
+    '<p>Ці логіни задані на Render і звідси не змінюються. Власник дашборду '
+    + 'навмисно живе саме там: що б не сталося з таблицею або з цією сторінкою, '
+    + 'його вхід працюватиме, і замкнути себе зовні неможливо.</p>';
+}
+
+function card(u){
+  const open = OPEN.has(u.login);
+  const pages = STATE.pages || [];
+  const chips = u.pages.length
+    ? u.pages.map(k => {
+        const p = pages.find(x => x.key === k);
+        return `<b>${esc(p ? p.label : k)}</b>`;
+      }).join('')
+    : '<i>жодної сторінки</i>';
+  return `
+  <div class="u ${open ? 'open' : ''} ${u.active ? '' : 'off'}" data-login="${esc(u.login)}">
+    <div class="uh" data-toggle>
+      <div class="nm">${esc(u.name)}
+        <span>${esc(u.login)}${u.active ? '' : ' · вимкнений'}${
+          u.last_login ? ' · заходив ' + esc(u.last_login) : ' · ще не заходив'}</span>
+      </div>
+      <span class="sp"></span>
+      <div class="pg">${chips}</div>
+      <span class="arrow">▶</span>
+    </div>
+    <div class="ub">${open ? body(u) : ''}</div>
+  </div>`;
+}
+
+function body(u){
+  const pages = STATE.pages || [];
+  return `
+  <div class="form" data-edit="${esc(u.login)}">
+    <div class="row">
+      <div><label class="f">Імʼя</label>
+        <input type="text" data-k="name" value="${esc(u.name)}" maxlength="80"></div>
+      <div><label class="f">Логін</label>
+        <input type="text" value="${esc(u.login)}" disabled></div>
+    </div>
+    <div>
+      <label class="f">Сторінки</label>
+      <div class="boxes">
+        ${pages.map(p => `
+          <label class="cb ${u.pages.includes(p.key) ? 'on' : ''}">
+            <input type="checkbox" data-pg="${esc(p.key)}" ${u.pages.includes(p.key) ? 'checked' : ''}>
+            ${esc(p.label)}</label>`).join('')}
+      </div>
+    </div>
+    <div class="row">
+      <div><label class="f">Новий пароль</label>
+        <input type="text" data-k="password" placeholder="лишіть порожнім — пароль не зміниться"
+               autocomplete="new-password" maxlength="64"></div>
+      <div style="flex:0 0 auto;min-width:0;display:flex;align-items:flex-end">
+        <button class="btn sm" data-gen>Згенерувати</button></div>
+    </div>
+    <div><label class="f">Нотатка</label>
+      <input type="text" data-k="note" value="${esc(u.note || '')}" maxlength="160"></div>
+    <div class="acts">
+      <button class="btn main" data-save>Зберегти</button>
+      <button class="btn" data-toggle-active>${u.active ? 'Вимкнути' : 'Увімкнути'}</button>
+      <span class="ln"></span>
+      <button class="btn sm bad" data-del>Видалити</button>
+    </div>
+    <p class="hint">Пароль не зберігається й не показується — у таблиці лише
+      хеш. Якщо людина забула пароль, тут задається новий.
+      <b>Зняти всі галочки</b> — людина зможе увійти, але не побачить жодної
+      сторінки; щоб закрити вхід зовсім, краще «Вимкнути».</p>
+  </div>`;
+}
+
+function collect(box){
+  const get = k => { const el = $(`[data-k="${k}"]`, box); return el ? el.value.trim() : ''; };
+  return {
+    login: box.dataset.edit,
+    name: get('name'),
+    note: get('note'),
+    password: get('password'),
+    pages: $$('[data-pg]', box).filter(c => c.checked).map(c => c.dataset.pg)
+  };
+}
+
+document.addEventListener('click', async ev => {
+  const head = ev.target.closest('[data-toggle]');
+  if(head){
+    const login = head.closest('.u').dataset.login;
+    if(OPEN.has(login)) OPEN.delete(login); else OPEN.add(login);
+    render();
+    return;
+  }
+  const gen = ev.target.closest('[data-gen]');
+  if(gen){
+    const box = gen.closest('[data-edit]');
+    try{
+      const d = await api('/api/admin/suggest-password');
+      $('[data-k="password"]', box).value = d.password;
+    }catch(e){ say('Не вдалося: ' + esc(e.message), 'bad'); }
+    return;
+  }
+  const save = ev.target.closest('[data-save]');
+  if(save){
+    const box = save.closest('[data-edit]');
+    const d = collect(box);
+    const was = (STATE.users || []).find(u => u.login === d.login);
+    save.disabled = true;
+    const ok = await send('/api/admin/user',
+      {...d, active: was ? was.active : true, password: d.password || null},
+      d.password ? 'Збережено, пароль змінено' : 'Збережено');
+    if(!ok) save.disabled = false;
+    return;
+  }
+  const tgl = ev.target.closest('[data-toggle-active]');
+  if(tgl){
+    const box = tgl.closest('[data-edit]');
+    const d = collect(box);
+    const was = (STATE.users || []).find(u => u.login === d.login);
+    tgl.disabled = true;
+    await send('/api/admin/user', {...d, password: null, active: !(was && was.active)},
+      was && was.active ? 'Вимкнено' : 'Увімкнено');
+    return;
+  }
+  const del = ev.target.closest('[data-del]');
+  if(del){
+    const login = del.closest('[data-edit]').dataset.edit;
+    // Єдине підтвердження на сторінці: видалення не відкотити, а всі
+    // інші дії тут оборотні одним кліком.
+    if(!window.confirm(`Видалити ${login}? Відновити не вийде — доведеться заводити заново.`)) return;
+    del.disabled = true;
+    OPEN.delete(login);
+    await send('/api/admin/user/delete', {login}, 'Видалено');
+    return;
+  }
+});
+
+// Прапорець на галочці підсвічує картку одразу, не чекаючи «Зберегти»:
+// інакше незрозуміло, що саме зараз відмічено.
+document.addEventListener('change', ev => {
+  const cb = ev.target.closest('[data-pg]');
+  if(cb) cb.closest('.cb').classList.toggle('on', cb.checked);
+});
+
+$('#add').addEventListener('click', async () => {
+  const login = (window.prompt('Логін латиницею, наприклад ira або oleg.k') || '').trim();
+  if(!login) return;
+  let pass = '';
+  try{ pass = (await api('/api/admin/suggest-password')).password; }catch(e){}
+  const pw = (window.prompt(`Пароль для ${login} (запишіть — показується один раз)`, pass) || '').trim();
+  if(!pw) return;
+  OPEN.add(login);
+  const ok = await send('/api/admin/user',
+    {login, name: login, pages: [], password: pw, active: true},
+    'Створено. Тепер відмітьте сторінки й збережіть.');
+  if(!ok) OPEN.delete(login);
+});
+
+load();
+</script>
+</body>
+</html>
