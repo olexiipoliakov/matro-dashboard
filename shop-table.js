@@ -459,7 +459,7 @@ function renderShop(){
 
   const shop = SHOPS[shopIdx] || SHOPS[0];
   stabs.innerHTML = SHOPS.map((s,i)=>
-    `<button type="button" class="${i===shopIdx?'on':''}" data-i="${i}">${s.name}</button>`).join('');
+    `<option value="${i}"${i===shopIdx?' selected':''}>${s.name}</option>`).join('');
 
   // ── місяці ──
   const months = shopMonthList(CRM_RAW);
@@ -467,9 +467,14 @@ function renderShop(){
   const cur = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
   if(!months.includes(cur)) months.unshift(cur);
   if(!shopMonth || !months.includes(shopMonth)) shopMonth = months[0];
+  // У випадайці місяць можна підписати повністю, з роком: місце є, а
+  // ряд кнопок доводилось обрізати до чотирьох останніх.
+  const curYear = now.getFullYear();
   tabs.innerHTML = months.map(ym=>{
+    const y = Number(ym.slice(0,4));
     const m = Number(ym.slice(5,7)) - 1;
-    return `<button type="button" class="${ym===shopMonth?'on':''}" data-ym="${ym}">${MONTHS_UA[m]}</button>`;
+    const label = MONTHS_UA[m] + (y === curYear ? '' : ' ' + y);
+    return `<option value="${ym}"${ym===shopMonth?' selected':''}>${label}</option>`;
   }).join('');
 
   const base_ = shopRows(shop, CRM_RAW, RING_RAW);
@@ -700,18 +705,36 @@ function renderShop(){
   else                      note.innerHTML = warn + base;
 }
 
+// Підказка про прокручування. Показуємо її тільки коли таблиця справді не
+// вміщається: на десктопі вона не потрібна й буде просто шумом. Без неї на
+// телефоні видно три колонки з дев'яти, і люди не здогадуються, що праворуч
+// є ще — перевірено на собі.
+function shopScrollHint(){
+  const box = document.querySelector('.shop-sec .shop-wrap');
+  const hint = document.getElementById('shop-scroll');
+  if(!box || !hint) return;
+  hint.hidden = box.scrollWidth <= box.clientWidth + 2;
+}
+
 // Блоки за джерелом трафіку живуть тим самим місяцем і магазином, що й
 // таблиця вище, тому перемальовуються разом із нею.
 const _renderShopBase = renderShop;
-renderShop = function(){ _renderShopBase.apply(this, arguments); try{ renderUtm(); }catch(e){} };
+renderShop = function(){
+  _renderShopBase.apply(this, arguments);
+  try{ renderUtm(); }catch(e){}
+  try{ shopScrollHint(); }catch(e){}
+};
 
-document.getElementById('shop-months').addEventListener('click', e=>{
-  const b = e.target.closest('button[data-ym]');
-  if(b) shopSetMonth(b.dataset.ym);
+// Поворот телефона міняє відповідь на питання «чи вміщається».
+window.addEventListener('resize', function(){ try{ shopScrollHint(); }catch(e){} });
+
+// Магазин і місяць тепер select, тож слухаємо change, а не click: клік по
+// select'у приходить і тоді, коли список просто відкрили й закрили.
+document.getElementById('shop-months').addEventListener('change', e=>{
+  shopSetMonth(e.target.value);
 });
-document.getElementById('shop-tabs').addEventListener('click', e=>{
-  const b = e.target.closest('button[data-i]');
-  if(b) shopSetTab(Number(b.dataset.i));
+document.getElementById('shop-tabs').addEventListener('change', e=>{
+  shopSetTab(Number(e.target.value));
 });
 document.getElementById('shop-views').addEventListener('click', e=>{
   const b = e.target.closest('button[data-v]');

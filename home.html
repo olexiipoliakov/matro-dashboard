@@ -380,13 +380,24 @@
   <div class="kpi-note" id="kpi-note">Останні 90 днів</div>
 
   <div class="shop-sec">
+    <!-- Перемикачі відповідають на три різні питання: чиї дані, у якому
+         розрізі й за який місяць. Раніше всі три були однаковими рядами
+         кнопок, і за що відповідає кожен ряд, доводилось згадувати.
+         Магазин і місяць — звичайні select: на телефоні їх відкриває
+         системний список, який завжди зручніший за будь-яку саморобну
+         випадайку. Розріз лишився сегментом: варіантів три й перемикають
+         його найчастіше. -->
     <div class="shop-head"><h2>Замовлення по днях</h2>
-      <div class="acc-switch shops" id="shop-tabs"></div>
-      <div class="acc-switch views" id="shop-views"></div>
-      <div class="acc-switch" id="shop-months"></div><span class="ln"></span>
+      <label class="shop-sel"><span class="k">Магазин</span><span class="k s">Маг.</span>
+        <select id="shop-tabs" aria-label="Магазин"></select></label>
+      <label class="shop-sel"><span class="k">Місяць</span><span class="k s">Міс.</span>
+        <select id="shop-months" aria-label="Місяць"></select></label>
+      <div class="acc-switch views" id="shop-views"></div><span class="ln"></span>
       <span class="shop-age" id="shop-age"></span></div>
     <div class="shop-sub" id="shop-note">—</div>
     <div class="shop-wrap"><table class="shop" id="shop-table"></table></div>
+    <div class="shop-scroll" id="shop-scroll" hidden>
+      <i>&#8592;&#8594;</i> таблиця гортається, колонка «День» лишається на місці</div>
     <button type="button" class="shop-more" id="shop-more" style="display:none"
             onclick="shopToggle()"></button>
     <div class="shop-stats" id="shop-stats"></div>

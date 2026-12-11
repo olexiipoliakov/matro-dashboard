@@ -11,15 +11,51 @@
   .acc-switch button.on{color:var(--ink);background:rgba(255,140,66,.16)}
   /* У кожної картки свій колір розділу — помаранчевий у SMM, бірюзовий у SEO. */
   .seo .acc-switch button.on{background:rgba(50,216,255,.16)}
+  /* ── перемикачі над таблицею ──
+     Три питання — три різні елементи. Магазин і місяць — рідні select:
+     на телефоні їх відкриває системний список, і це завжди зручніше за
+     саморобну випадайку, не кажучи про клавіатуру й читалки екрана.
+     Розріз лишився сегментом (.acc-switch.views), бо варіантів три й
+     перемикають його найчастіше — ховати їх за кліком немає сенсу. */
+  .shop-sel{display:inline-flex;align-items:center;gap:7px;
+    background:rgba(255,255,255,.04);border:1px solid var(--border);
+    border-radius:10px;padding:0 10px;height:34px;cursor:pointer;min-width:0;
+    transition:border-color 160ms ease}
+  .shop-sel:hover,.shop-sel:focus-within{border-color:var(--border-strong)}
+  .shop-sel .k{font-size:9.5px;font-weight:700;text-transform:uppercase;
+    letter-spacing:.8px;color:var(--ink-dim);flex-shrink:0}
+  /* Короткий підпис — тільки на телефоні: повний там з'їдає саме значення. */
+  .shop-sel .k.s{display:none}
+  .shop-sel select{font-family:inherit;font-size:12.5px;font-weight:600;color:var(--ink);
+    background:none;border:0;outline:none;cursor:pointer;padding:0 16px 0 0;
+    min-width:0;max-width:100%;text-overflow:ellipsis;
+    -webkit-appearance:none;appearance:none;
+    /* Стрілку малюємо фоном: рідну в select не стилізувати, а різні
+       браузери малюють її по-різному. SVG, а не два градієнти: градієнтами
+       «пташка» виходить залежною від висоти поля й на 34px вироджується
+       в риску. */
+    background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'%3E%3Cpath d='M1 1.5 5 5.5 9 1.5' fill='none' stroke='%235A6A8A' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position:right 1px center;
+    background-size:10px 7px;background-repeat:no-repeat}
+  .shop-sel select option{background:#0E1322;color:var(--ink)}
+
   /* ── щоденна таблиця інтернет-магазину ── */
   .shop-sec{margin:26px 0 20px}
-  .shop-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .shop-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
   .shop-head h2{font-size:17px;font-weight:600;letter-spacing:-.2px}
   .shop-head .ln{flex:1;height:1px;background:var(--border);min-width:20px}
   .shop-sub{font-size:12px;color:var(--ink-dim);margin:-6px 0 14px}
+  /* Бічних відступів у контейнера немає навмисно: прилипла перша колонка
+     стає до лівого краю контейнера, і будь-який padding-left перетворився б
+     на щілину, крізь яку видно цифри, що проїжджають під нею. Відступ від
+     краю дають самі клітинки (padding у td). */
   .shop-wrap{background:rgba(16,21,34,.82);backdrop-filter:blur(20px);
-    border:1px solid var(--border);border-radius:18px;padding:6px 4px;overflow-x:auto}
-  table.shop{width:100%;border-collapse:collapse;font-size:12.5px;min-width:560px}
+    border:1px solid var(--border);border-radius:18px;padding:6px 0;overflow-x:auto}
+  /* separate, а не collapse: з collapse прилиплу першу колонку Chrome
+     малює без рамок — вони належать таблиці, а не клітинці, і тихо
+     зникають при прокручуванні. Рамки тут і так висять на td. */
+  table.shop{width:100%;border-collapse:separate;border-spacing:0;
+    font-size:12.5px;min-width:560px}
   table.shop th{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--ink-dim);
     font-weight:600;padding:10px 12px;text-align:right;white-space:nowrap}
   table.shop th:first-child{text-align:left}
@@ -36,7 +72,36 @@
   table.shop tr.conv td:first-child{font-weight:600;color:var(--ink-dim);font-size:11px}
   table.shop tr.conv .w{color:var(--warning)}
   table.shop tr.conv .g{color:var(--success)}
-  table.shop td.zero{color:var(--ink-dim)}
+  /* Прочерк — найчастіший символ у таблиці, а інформації в ньому нуль.
+     Хай буде ледь видно, щоб не сперечався за увагу з цифрами.
+     Селектор саме на span: розмітка ставить клас на нього, а не на td,
+     тож старе правило `td.zero` не спрацьовувало жодного разу. */
+  table.shop td.zero,
+  table.shop .zero{color:rgba(255,255,255,.16)}
+
+  /* ── перша колонка прилипає ──
+     Догорнувши вправо до «Мети», людина більше не бачить, який це день,
+     і гортає назад звіряти. Фон обов'язково непрозорий: крізь напівпрозорий
+     було б видно цифри, що проїжджають під ним. */
+  .shop-wrap{position:relative}
+  table.shop th:first-child,
+  table.shop td:first-child{position:sticky;left:0;z-index:2;background:#0E1322}
+  table.shop tr.sum td:first-child{background:#161B2A}
+  table.shop tr.conv td:first-child{background:#161B2A}
+  table.shop tr:hover td:first-child{background:#131929}
+  table.shop tr.sum:hover td:first-child,
+  table.shop tr.conv:hover td:first-child{background:#191F2F}
+  /* Межа прилиплої колонки: без неї на прокрутці цифри «виїжджають»
+     просто з-під тексту дня. */
+  table.shop th:first-child::after,
+  table.shop td:first-child::after{content:'';position:absolute;top:0;bottom:0;
+    right:0;width:1px;background:rgba(255,255,255,.06)}
+
+  .shop-scroll{display:flex;align-items:center;gap:7px;margin-top:8px;
+    font-size:11px;color:var(--ink-dim)}
+  .shop-scroll i{font-style:normal;opacity:.65;letter-spacing:-1px}
+  .shop-scroll[hidden]{display:none}
+
   .shop-head .acc-switch{margin:0}
   /* Магазин і місяць — два різні питання, тож і кольори різні: інакше око
      не бачить, який із двох рядів кнопок воно щойно натиснуло. */
@@ -68,6 +133,30 @@
   .shop-stats .s{font-size:11px;color:var(--ink-dim);margin-top:2px}
   .shop-stats .st.fc .v{color:var(--accent-2, #9B8CFF)}
   @media (max-width:860px){ .shop-stats{grid-template-columns:repeat(2,1fr)} }
+
+  /* ── перемикачі на телефоні ──
+     На 390px заголовок, два селекти й сегмент в один рядок не вміщаються:
+     самі «Замовлення по днях» займають 185px. Тому заголовок окремим
+     рядком, селекти пополам, сегмент на всю ширину — три короткі рядки,
+     нічого не ховається й нічого не переноситься як вийде. */
+  @media (max-width:640px){
+    .shop-head{display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:center}
+    .shop-head h2{grid-column:1 / -1;font-size:15.5px}
+    .shop-head .ln{display:none}
+    .shop-sel{width:100%}
+    .shop-sel .k{display:none}
+    .shop-sel .k.s{display:inline}
+    .shop-sel select{flex:1}
+    .shop-head .acc-switch.views{grid-column:1 / -1;display:grid;
+      grid-template-columns:repeat(3,1fr)}
+    .shop-head .acc-switch.views button{padding:6px 4px;text-align:center}
+    /* Вік даних переїжджає до підпису під таблицею: окремим рядком у шапці
+       він коштує цілу смугу заради шести слів. */
+    .shop-head .shop-age{grid-column:1 / -1;text-align:left}
+    table.shop{font-size:12px;min-width:620px}
+    table.shop th{padding:9px 11px}
+    table.shop td{padding:8px 11px}
+  }
   .shop-shares{margin-top:10px;background:rgba(16,21,34,.82);border:1px solid var(--border);
     border-radius:14px;padding:12px 14px}
   .shop-shares:empty{display:none}
