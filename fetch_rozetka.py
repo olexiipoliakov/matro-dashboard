@@ -99,6 +99,38 @@ ITEM_CAND = {
 }
 
 
+# Поля, вміст яких не друкуємо ніколи: вивід розвідки йде в переписку, і
+# телефонів із адресами покупців там бути не повинно. Нам потрібні НАЗВИ
+# полів і службові значення, а не чиїсь персональні дані.
+# Голого "name" тут немає навмисно: під ним у замовленні лежить НАЗВА
+# ТОВАРУ, а її якраз і треба побачити. Імена покупців Розетка кладе в
+# поля з client/buyer/recipient/fio — їх і ховаємо.
+SECRET_HINTS = ("phone", "mail", "address", "recipient", "client",
+                "buyer", "customer", "ttn", "comment", "fio",
+                "surname", "patronymic", "first_name", "last_name",
+                "full_name", "user_name")
+
+
+def mask(obj, depth=0):
+    """Та сама структура, але без персональних даних."""
+    if depth > 6:
+        return "…"
+    if isinstance(obj, dict):
+        out = {}
+        for k, v in obj.items():
+            if any(h in str(k).lower() for h in SECRET_HINTS) and not isinstance(v, (dict, list)):
+                out[k] = "‹приховано›" if v not in (None, "", 0) else v
+            else:
+                out[k] = mask(v, depth + 1)
+        return out
+    if isinstance(obj, list):
+        return [mask(x, depth + 1) for x in obj[:2]] + (
+            ["…ще %d" % (len(obj) - 2)] if len(obj) > 2 else [])
+    if isinstance(obj, str) and len(obj) > 160:
+        return obj[:160] + "…"
+    return obj
+
+
 def pick(d, keys, default=None):
     """Перше поле з keys, яке є в словнику й не порожнє."""
     if not isinstance(d, dict):
@@ -244,32 +276,104 @@ def fetch_cabinet(key, name, token, since, until, probe=False):
         if isinstance(body, dict) and isinstance(body.get("content"), dict):
             print("ключі content:", list(body["content"].keys()))
         print("замовлень на сторінці:", len(first))
+        # Метадані пагінації — найцінніше: саме з них стане зрозуміло, як
+        # Розетка хоче гортати. Параметр page вона ігнорує, і перший живий
+        # прогін зібрав 1200 рядків із двадцяти унікальних замовлень.
+        if isinstance(body, dict):
+            for k, v in body.items():
+                if k != "content" and not isinstance(v, (list, dict)):
+                    print("   %s = %r" % (k, v))
+            c = body.get("content")
+            if isinstance(c, dict):
+                for k, v in c.items():
+                    if not isinstance(v, (list, dict)):
+                        print("   content.%s = %r" % (k, v))
+                    elif isinstance(v, dict):
+                        print("   content.%s = %s" % (k, json.dumps(v, ensure_ascii=False)[:200]))
         if first:
             print("ПОЛЯ ЗАМОВЛЕННЯ:", sorted(first[0].keys()))
-            safe = {k: v for k, v in first[0].items()
-                    if not any(h in k.lower() for h in
-                               ("phone", "mail", "name", "address", "recipient",
-                                "client", "buyer", "user", "ttn", "comment"))}
             print("зразок (без персональних даних):")
-            print(json.dumps(safe, ensure_ascii=False, indent=2)[:2500])
+            print(json.dumps(mask(first[0]), ensure_ascii=False, indent=2)[:2500])
+            # Склад замовлення, причина скасування й назва статусу в
+            # /orders/search не приходять — у першому прогоні всі три були
+            # порожні, а статус прийшов лише числом. Дивимось деталь.
+            oid = pick(first[0], CAND["id"], "")
+            for path in ("/orders/%s" % oid,
+                         "/orders/%s?expand=purchases,status_available" % oid,
+                         "/orders/%s?expand=items,delivery,status" % oid):
+                c2, b2 = call("GET", path, token)
+                print("\n--- GET %s → HTTP %s" % (path, c2))
+                print(json.dumps(mask(b2), ensure_ascii=False, indent=2)[:3000])
+                time.sleep(PAUSE)
+            # Чи є окремий довідник статусів: без нього коди 1/2/4/26 нічого
+            # не означають і всі замовлення лягають в «в обробці».
+            for path in ("/orders/statuses", "/statuses", "/orders/status-list"):
+                c3, b3 = call("GET", path, token)
+                print("\n--- GET %s → HTTP %s" % (path, c3))
+                if c3 == 200:
+                    print(json.dumps(mask(b3), ensure_ascii=False, indent=2)[:1500])
         return out, first
 
     tpl = detect_date_param(token, since, until, len(first))
-    page, seen = 1, []
-    while page <= PAGE_LIMIT:
-        q = "page=%d" % page
-        if tpl:
-            q += "&" + tpl.format(a=since, b=until)
-        code, body = call("GET", "/orders/search?" + q, token)
-        if code != 200:
-            out["error"] = "HTTP %s на сторінці %d" % (code, page)
+
+    # ПАГІНАЦІЯ. Перший живий прогін показав, що параметр page Розетка
+    # просто ігнорує: на кожній сторінці приходили ТІ САМІ 20 замовлень, і
+    # цикл до PAGE_LIMIT зібрав 1200 рядків із двадцяти унікальних — тобто
+    # цифри на сторінці були б завищені в шістдесят разів.
+    #
+    # Тому тепер: ідентифікатори обовʼязково звіряються, і щойно сторінка
+    # не принесла жодного НОВОГО замовлення — зупиняємось. Спершу шукаємо
+    # написання параметра, яке справді гортає; якщо жодне не гортає, чесно
+    # беремо одну сторінку й пишемо про це в дані, щоб сторінка показала
+    # попередження, а не видавала частину за ціле.
+    first_ids = {str(pick(o, CAND["id"], "")) for o in first}
+    page_tpl, seen, seen_ids = None, list(first), set(first_ids)
+
+    def ask(extra):
+        q = extra + ("&" + tpl.format(a=since, b=until) if tpl else "")
+        c, b = call("GET", "/orders/search?" + q, token)
+        return (unwrap(b) if c == 200 else []), c
+
+    for cand in ("page=2", "page[number]=2", "offset=%d" % len(first),
+                 "page=2&per_page=%d" % max(len(first), 20)):
+        rows, c = ask(cand)
+        new = {str(pick(o, CAND["id"], "")) for o in rows} - seen_ids
+        if rows and new:
+            page_tpl = cand.replace("2", "{p}", 1) if "page" in cand else "offset={o}"
+            seen.extend(rows); seen_ids |= new
             break
-        rows = unwrap(body)
-        if not rows:
-            break
-        seen.extend(rows)
-        page += 1
         time.sleep(PAUSE)
+
+    if page_tpl:
+        page = 3
+        while page <= PAGE_LIMIT:
+            extra = (page_tpl.format(p=page) if "{p}" in page_tpl
+                     else page_tpl.format(o=len(seen)))
+            rows, c = ask(extra)
+            if c != 200:
+                out["error"] = "HTTP %s на сторінці %d" % (c, page)
+                break
+            new = [o for o in rows
+                   if str(pick(o, CAND["id"], "")) not in seen_ids]
+            if not new:
+                break               # сторінка нічого нового не принесла
+            seen.extend(new)
+            seen_ids |= {str(pick(o, CAND["id"], "")) for o in new}
+            page += 1
+            time.sleep(PAUSE)
+        out["paging"] = "гортає: %s, сторінок %d" % (page_tpl, page - 1)
+    else:
+        out["paging"] = ""          # порожньо = гортання не працює
+
+    # Остання сітка безпеки: навіть якщо вище щось пропустили, у даних не
+    # буде двох рядків з одним ідентифікатором.
+    uniq, got = [], set()
+    for o in seen:
+        oid = str(pick(o, CAND["id"], ""))
+        if oid and oid in got:
+            continue
+        got.add(oid); uniq.append(o)
+    seen = uniq
 
     for o in seen:
         d = as_date(pick(o, CAND["date"]))
@@ -303,6 +407,13 @@ def fetch_cabinet(key, name, token, since, until, probe=False):
         })
     out["ok"] = not out["error"] or bool(out["orders"])
     out["date_param"] = tpl or "(фільтр по даті не підтримано — відсіяли в себе)"
+    # Прапорець для сторінки: якщо гортання не працює, ми бачимо лише першу
+    # сторінку, і показувати це як повну картину не можна.
+    out["partial"] = not out.get("paging")
+    if out["partial"]:
+        out["error"] = (out["error"] + " · " if out["error"] else "") + \
+            ("гортання не працює — у даних лише перша сторінка (%d %s)"
+             % (len(out["orders"]), "замовлення" if len(out["orders"]) == 1 else "замовлень"))
     return out, seen
 
 

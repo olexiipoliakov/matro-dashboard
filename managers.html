@@ -467,8 +467,7 @@ async function load(){
     }
     META = RAW.meta || META;
     fillAuthors();
-    document.getElementById('updated').textContent = RAW.generated_at || '—';
-    document.getElementById('period-from').textContent = RAW.period_from ? fmtDate(RAW.period_from) : '—';
+    // Плашку «Дані з / Оновлено» прибрано з шапки — записи в неї теж.
     // Модуль балів живе місяцями, а не ковзним періодом: конкурс рахується
     // саме за календарний місяць.
     // Відкриваємо на останньому дні, за який взагалі є дані: показати

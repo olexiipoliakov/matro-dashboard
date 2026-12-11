@@ -639,16 +639,26 @@ function init() {
     })
     .then(function (j) {
       DATA = j;
-      document.getElementById('m-period').textContent =
-        fmtD(j.period_from) + ' — ' + fmtD(j.period_to);
-      document.getElementById('m-updated').textContent = j.generated_at || '—';
-      var d = allDates();
-      if (d.length) {
-        var f = document.getElementById('d-from'), t = document.getElementById('d-to');
-        f.min = t.min = d[0]; f.max = t.max = d[d.length - 1];
+      // Малювання в своєму try, а не під спільним catch нижче.
+      // Чому. Коли з шапки прибрали плашку «Дані з / Оновлено», тут
+      // лишилися записи в елементи, яких уже немає. Запис падав, спільний
+      // catch ловив падіння і писав «не вдалося завантажити
+      // rozetka_data.json» — хоча файл завантажився бездоганно. Пів дня
+      // можна шукати проблему в зборі даних, якої там немає.
+      // Тепер помилка розмітки каже, що вона помилка розмітки.
+      try {
+        var d = allDates();
+        if (d.length) {
+          var f = document.getElementById('d-from'), t = document.getElementById('d-to');
+          f.min = t.min = d[0]; f.max = t.max = d[d.length - 1];
+        }
+        problems(); renderTabs();
+        setPeriod(0, document.querySelector('.pbtn[data-days="0"]'));
+      } catch (e) {
+        document.getElementById('err-box').innerHTML =
+          '<div class="err">Дані завантажились, але сторінка не намалювалась: ' +
+          esc(e.message) + '. Це помилка самої сторінки, не збору даних.</div>';
       }
-      problems(); renderTabs();
-      setPeriod(0, document.querySelector('.pbtn[data-days="0"]'));
     })
     .catch(function (e) {
       document.getElementById('err-box').innerHTML =

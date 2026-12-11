@@ -1,0 +1,44 @@
+name: Rozetka probe
+
+# Розвідка API Розетки. Нічого не збирає й нічого не комітить — тільки
+# друкує в лог, що саме віддає API: метадані сторінок, поля замовлення,
+# деталь одного замовлення і довідник статусів.
+#
+# Навіщо окремий воркфлоу: відкритої документації в Розетки немає
+# (apidoc віддається порожньою JS-оболонкою), тому назви полів і коди
+# статусів доводиться дізнаватись у самого API. Запуск звідси означає, що
+# токени лишаються секретами GitHub і нікуди не копіюються.
+#
+# Запуск: Actions → Rozetka probe → Run workflow.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Probe Rozetka API
+        env:
+          ROZETKA_NAME_1: Казакова
+          ROZETKA_TOKEN_1: ${{ secrets.ROZETKA_KAZAKOVA_1 }}
+          ROZETKA_NAME_2: Полгородник
+          ROZETKA_TOKEN_2: ${{ secrets.ROZETKA_POLGORODNIK_2 }}
+          ROZETKA_NAME_3: Долгополова
+          ROZETKA_TOKEN_3: ${{ secrets.ROZETKA_DOLGOPOLOVA_3 }}
+          ROZETKA_NAME_4: Остапенко
+          ROZETKA_TOKEN_4: ${{ secrets.ROZETKA_OSTAPENKO_4 }}
+        run: python fetch_rozetka.py --probe

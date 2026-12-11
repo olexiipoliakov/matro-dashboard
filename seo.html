@@ -382,7 +382,7 @@ async function load(){
       const i = Number(m[1]);
       if(i >= 0 && i < SITES.length) CUR = i;
     }
-    document.getElementById('updated').textContent=DATA.generated_at||'—';
+    // Плашку «Дані з / Оновлено» прибрано з шапки — запис у неї теж.
     renderSiteTabs();
     render();
   }catch(e){
@@ -437,7 +437,8 @@ function setGranularity(g){
 function render(){
   const site=SITES[CUR];
   if(!site) return;
-  document.getElementById('period-info').textContent = MODE==='daily' ? site.period : 'последние 12 месяцев';
+  // Підпис періоду стояв у прибраній плашці шапки. Сам період видно на
+  // кнопках «День / Місяць» і на осі графіка, тож дублювати нема чого.
 
   const rows = MODE==='daily' ? site.daily : site.monthly;
   renderKpis(rows);

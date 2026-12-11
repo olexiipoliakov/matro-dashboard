@@ -179,8 +179,7 @@ async function load(){
       showError('ringostat_data.json ще не згенеровано (перший запуск fetch_ringostat.py на сервері) — почекайте наступного оновлення.');
       return;
     }
-    document.getElementById('updated').textContent = RAW.generated_at || '—';
-    document.getElementById('period-from').textContent = RAW.period_from ? fmtDate(RAW.period_from) : '—';
+    // Плашку «Дані з / Оновлено» прибрано з шапки — записи в неї теж.
     setPeriod(30, document.querySelector('.pbtn[data-days="30"]'));
   }catch(e){
     showError('Не удалось загрузить ringostat_data.json: '+e.message);

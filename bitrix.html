@@ -540,8 +540,9 @@ async function load(){
     showProductWarn();
     showLeadTaskWarn();
     loadRingSites();   // без await: таблиця не повинна чекати на дзвінки
-    document.getElementById('updated').textContent = RAW.generated_at || '—';
-    document.getElementById('period-from').textContent = RAW.period_from ? fmtDate(RAW.period_from) : '—';
+    // Записи в «Дані з / Оновлено» прибрано разом із самою плашкою:
+    // свіжість даних тепер показують крапки в шапці. Елементів немає, і
+    // запис у них валив усе, що нижче, — сторінка лишалась порожньою.
     await loadHistory();
     histCheck(RAW.period_from);
     // Відкриваємося на сьогоднішньому дні, як головна: керівник заходить
