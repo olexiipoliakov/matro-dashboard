@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-11 22:52",
+ "generated_at": "2026-12-12 21:31",
  "source": "Rozetka Seller API",
- "period_from": "2025-11-06",
- "period_to": "2026-12-11",
+ "period_from": "2025-11-07",
+ "period_to": "2026-12-12",
  "currency": "грн",
  "cabinets": [
   {
@@ -342,8 +342,20 @@
    "key": "c4",
    "name": "Остапенко",
    "ok": true,
-   "error": "гортання не працює — у даних лише перша сторінка (1 замовлення)",
+   "error": "гортання не працює — у даних лише перша сторінка (2 замовлень)",
    "orders": [
+    {
+     "id": "915293329",
+     "date": "2026-12-12",
+     "status": "",
+     "status_id": "1",
+     "group": "work",
+     "amount": 4804.0,
+     "reason": "",
+     "shipped": "",
+     "lead_days": null,
+     "items": []
+    },
     {
      "id": "915105147",
      "date": "2026-12-10",
