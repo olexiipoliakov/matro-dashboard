@@ -1,16 +1,76 @@
 {
- "generated_at": "2026-12-12 21:31",
+ "generated_at": "2026-12-13 20:49",
  "source": "Rozetka Seller API",
- "period_from": "2025-11-07",
- "period_to": "2026-12-12",
+ "period_from": "2025-11-08",
+ "period_to": "2026-12-13",
  "currency": "грн",
  "cabinets": [
   {
    "key": "c1",
    "name": "Казакова",
    "ok": true,
-   "error": "гортання не працює — у даних лише перша сторінка (18 замовлень)",
+   "error": "",
    "orders": [
+    {
+     "id": "915441449",
+     "date": "2026-12-13",
+     "status": "",
+     "status_id": "1",
+     "group": "work",
+     "amount": 5300.0,
+     "reason": "",
+     "shipped": "",
+     "lead_days": null,
+     "items": []
+    },
+    {
+     "id": "915439502",
+     "date": "2026-12-13",
+     "status": "",
+     "status_id": "1",
+     "group": "work",
+     "amount": 2523.0,
+     "reason": "",
+     "shipped": "",
+     "lead_days": null,
+     "items": []
+    },
+    {
+     "id": "915431957",
+     "date": "2026-12-13",
+     "status": "",
+     "status_id": "1",
+     "group": "work",
+     "amount": 5300.0,
+     "reason": "",
+     "shipped": "",
+     "lead_days": null,
+     "items": []
+    },
+    {
+     "id": "915415210",
+     "date": "2026-12-13",
+     "status": "",
+     "status_id": "1",
+     "group": "work",
+     "amount": 4121.0,
+     "reason": "",
+     "shipped": "",
+     "lead_days": null,
+     "items": []
+    },
+    {
+     "id": "915406971",
+     "date": "2026-12-13",
+     "status": "",
+     "status_id": "1",
+     "group": "work",
+     "amount": 3689.0,
+     "reason": "",
+     "shipped": "",
+     "lead_days": null,
+     "items": []
+    },
     {
      "id": "915025965",
      "date": "2026-12-10",
@@ -228,9 +288,9 @@
      "items": []
     }
    ],
-   "paging": "",
+   "paging": "гортає: page={p}, сторінок 2",
    "date_param": "(фільтр по даті не підтримано — відсіяли в себе)",
-   "partial": true
+   "partial": false
   },
   {
    "key": "c2",
@@ -342,13 +402,25 @@
    "key": "c4",
    "name": "Остапенко",
    "ok": true,
-   "error": "гортання не працює — у даних лише перша сторінка (2 замовлень)",
+   "error": "гортання не працює — у даних лише перша сторінка (3 замовлень)",
    "orders": [
+    {
+     "id": "915387480",
+     "date": "2026-12-13",
+     "status": "",
+     "status_id": "26",
+     "group": "work",
+     "amount": 4617.0,
+     "reason": "",
+     "shipped": "",
+     "lead_days": null,
+     "items": []
+    },
     {
      "id": "915293329",
      "date": "2026-12-12",
      "status": "",
-     "status_id": "1",
+     "status_id": "26",
      "group": "work",
      "amount": 4804.0,
      "reason": "",
