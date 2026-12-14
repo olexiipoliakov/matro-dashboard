@@ -57,26 +57,6 @@ AUTH_EPOCH = os.environ.get("AUTH_EPOCH", "1").strip()
 VOICE_USER = os.environ.get("VOICE_USER", "voice").strip()
 VOICE_PASS = os.environ.get("VOICE_PASSWORD", "")
 
-# ── Особисті логіни співробітників ───────────────────────────────────────
-#
-# До цього в дашборді було два ключі на весь будинок: «все» і «озвучка».
-# Коли сторінкою користується одна людина, цього досить. Щойно на сторінці
-# з'являються записи «хто подзвонив» — ні: під спільним паролем автор
-# кожного запису довелось би питати, а на питання «хто ти?» завжди
-# відповідають як зручніше.
-#
-# Формат змінної STAFF_USERS — JSON-масив:
-#
-#   [{"user":"ira","pass":"...","name":"Ірина","scope":"dumping"}]
-#
-# scope — що саме відкриває цей вхід. Поки що єдина область, крім "all" і
-# "voice", це "dumping": сторінка роботи з демпінгом і більше нічого. Людина
-# з цим входом не бачить ні CRM, ні сум, ні реклами.
-#
-# Чому JSON, а не «логін:пароль через кому»: у паролях бувають і двокрапка,
-# і кома, і тоді такий рядок розбирається тихо й неправильно.
-STAFF_SCOPES = ("dumping",)
-
 # ── Сторінки й доступ до них ─────────────────────────────────────────────
 #
 # Один реєстр на весь дашборд: ключ сторінки, її файл, назва в меню і
@@ -96,7 +76,6 @@ PAGES = [
     {"key": "calls",    "file": "ringostat.html", "label": "Дзвінки"},
     {"key": "rozetka",  "file": "rozetka.html",   "label": "Rozetka"},
     {"key": "audit",    "file": "audit.html",     "label": "Аудит"},
-    {"key": "dumping",  "file": "dumping.html",   "label": "Демпінг", "route": "/dumping"},
 ]
 PAGE_KEYS = [p["key"] for p in PAGES]
 FILE_PAGE = {p["file"]: p["key"] for p in PAGES}
@@ -133,34 +112,6 @@ COMMON_FILES = {
 }
 
 
-def _parse_staff(raw):
-    """Список співробітників зі змінної середовища. Крива змінна не має
-    ронити сервер: краще лишитись без особистих входів, ніж без дашборду."""
-    raw = (raw or "").strip()
-    if not raw:
-        return []
-    try:
-        items = json.loads(raw)
-    except Exception as e:
-        print(f"[auth] STAFF_USERS не розібрався ({type(e).__name__}) — особисті входи вимкнені",
-              flush=True)
-        return []
-    out = []
-    for it in items if isinstance(items, list) else []:
-        if not isinstance(it, dict):
-            continue
-        u = str(it.get("user", "")).strip()
-        p = str(it.get("pass", ""))
-        sc = str(it.get("scope", "dumping")).strip() or "dumping"
-        if not u or not p or sc not in STAFF_SCOPES:
-            print(f"[auth] пропускаю запис STAFF_USERS: user={u!r} scope={sc!r}", flush=True)
-            continue
-        out.append({"user": u, "pass": p, "scope": sc,
-                    "name": str(it.get("name", "")).strip() or u})
-    return out
-
-
-STAFF = _parse_staff(os.environ.get("STAFF_USERS", ""))
 
 COOKIE_NAME = "matro_session"
 SESSION_DAYS = 30
@@ -168,17 +119,11 @@ SESSION_DAYS = 30
 # Підпис cookie. Окрему змінну під секрет не заводимо: ключ — похідна від
 # пароля, тому зміна пароля автоматично означає «розлогінити всіх». Сам
 # пароль у cookie не потрапляє, тільки підпис, з якого його не відновити.
-#
-# Паролі співробітників теж входять у ключ. Побічний ефект: коли додаєш або
-# міняєш людину в STAFF_USERS, разом з нею розлогінюються всі. Це свідомий
-# обмін — зате звільнену людину справді видно як звільнену в ту ж хвилину,
-# а не через тридцять днів, коли протухне її cookie.
 _signer = None
 if DASH_PASS or VOICE_PASS:
-    _staff_key = "|".join(f"{s['user']}:{s['pass']}" for s in STAFF)
     _signer = URLSafeTimedSerializer(
         hashlib.sha256(
-            f"matro-dash|{AUTH_EPOCH}|{DASH_PASS}|{VOICE_PASS}|{_staff_key}".encode()
+            f"matro-dash|{AUTH_EPOCH}|{DASH_PASS}|{VOICE_PASS}".encode()
         ).hexdigest(),
         salt="dashboard-login",
     )
@@ -204,12 +149,9 @@ def check_login(username, password):
         found = {"scope": "all", "name": "Олексій", "user": DASH_USER}
     if VOICE_PASS and _eq(u, VOICE_USER) and _eq(password, VOICE_PASS):
         found = found or {"scope": "voice", "name": "Озвучка", "user": VOICE_USER}
-    for s in STAFF:
-        if _eq(u, s["user"]) and _eq(password, s["pass"]):
-            found = found or {"scope": s["scope"], "name": s["name"], "user": s["user"]}
-    # Люди з таблиці — останніми: адмін і вузькі входи зі змінних
-    # середовища мають пріоритет, щоб запис у таблиці не міг перехопити
-    # логін власника.
+    # Люди з таблиці — останніми: адмін і озвучка зі змінних середовища
+    # мають пріоритет, щоб запис у таблиці не міг перехопити логін
+    # власника.
     if not found:
         who = users_store.authenticate(u, password)
         if who:
@@ -230,8 +172,6 @@ def my_pages(who=None):
         return set()
     if who["scope"] == "all":
         return set(PAGE_KEYS) | {"admin"}
-    if who["scope"] == "dumping":
-        return {"dumping"}
     if who["scope"] == "user":
         return users_store.allowed_pages(who["user"]) & set(PAGE_KEYS)
     return set()
@@ -821,8 +761,6 @@ def login():
     # Вузький вхід, який уже залогінений, але потрапив на закриту для нього
     # сторінку, повертаємо на його власну. Інакше людина бачить форму входу
     # одразу після того, як щойно увійшла, і вирішує, що пароль не працює.
-    if scope == "dumping":
-        return redirect("/dumping", code=302)
     if scope == "user":
         return redirect("/", code=302)
 
@@ -843,13 +781,11 @@ def login():
 
     got = who["scope"]
     # Вузький вхід веде рівно на свою сторінку: актору нема куди йти, крім
-    # озвучки, менеджеру з демпінгу — крім /dumping. Якщо людина прийшла за
-    # посиланням кудись ще, воно просто ігнорується, а не дає 403 на порожню
-    # сторінку.
+    # озвучки. Якщо він прийшов за посиланням кудись ще, воно просто
+    # ігнорується, а не дає 403 на порожню сторінку.
     HOME_FOR = {
         "all": None,
         "voice": f"/voice/{VOICE_KEY}/" if VOICE_KEY else "/login",
-        "dumping": "/dumping",
         # Людина з таблиці йде на «/», а корінь уже сам відправить її на
         # першу відкриту їй сторінку — рахувати це двічі ні до чого.
         "user": "/",
@@ -1071,105 +1007,6 @@ def shop_public(key, filename):
     return resp
 
 
-# ── Демпінг: магазини, задачі й дзвінки ──────────────────────────────────
-#
-# Ціни відстежує зовнішній сервіс. Тут живе те, чого він не знає: кому
-# подзвонили, коли і що відповіли.
-#
-# Сторінка самодостатня — свої стилі, своя шапка, без nav.js. Не з любові до
-# копіпасту, а тому що людина з входом "dumping" не має доступу до решти
-# файлів дашборду: спільна шапка в неї просто не завантажилась би й дала б
-# 401 замість сторінки.
-import dumping_store
-
-
-def _dump_author():
-    who = current_identity() or {}
-    return who.get("name") or who.get("user") or ""
-
-
-def _dump_call(fn, *a, **kw):
-    """Один обгортач на всі записи: помилку сховища людина має бачити
-    текстом, інакше «зберіг» і «не зберіг» виглядають однаково."""
-    try:
-        return jsonify({"ok": True, "result": fn(*a, **kw)})
-    except ValueError as e:
-        return jsonify({"ok": False, "error": str(e)}), 400
-    except dumping_store.StorageError as e:
-        return jsonify({"ok": False, "error": str(e)}), 503
-    except Exception as e:
-        print(f"[dumping] {type(e).__name__}: {e}", flush=True)
-        return jsonify({"ok": False, "error": f"Помилка сервера: {type(e).__name__}"}), 500
-
-
-@app.route("/dumping")
-@requires_page("dumping")
-def dumping_page():
-    return send_from_directory(BASE_DIR, "dumping.html")
-
-
-@app.route("/api/dumping/state")
-@requires_page("dumping")
-def dumping_state():
-    who = current_identity() or {}
-    return jsonify({
-        **dumping_store.get_state(),
-        "summary": dumping_store.summary(),
-        "me": {"name": who.get("name", ""), "scope": who.get("scope", "")},
-    })
-
-
-@app.route("/api/dumping/shop", methods=["POST"])
-@requires_page("dumping")
-def dumping_shop():
-    d = request.get_json(silent=True) or {}
-    return _dump_call(
-        dumping_store.save_shop,
-        shop_id=(d.get("id") or "").strip(),
-        name=d.get("name", ""), site=d.get("site", ""),
-        person=d.get("person", ""), phone=d.get("phone", ""),
-        shop_status=(d.get("status") or "new").strip(),
-        note=d.get("note", ""), author=_dump_author())
-
-
-@app.route("/api/dumping/shop/archive", methods=["POST"])
-@requires_page("dumping")
-def dumping_shop_archive():
-    d = request.get_json(silent=True) or {}
-    return _dump_call(dumping_store.archive_shop,
-                      (d.get("id") or "").strip(),
-                      bool(d.get("archived", True)))
-
-
-@app.route("/api/dumping/task", methods=["POST"])
-@requires_page("dumping")
-def dumping_task():
-    d = request.get_json(silent=True) or {}
-    return _dump_call(dumping_store.add_task,
-                      (d.get("shop_id") or "").strip(),
-                      d.get("text", ""), d.get("due", ""), _dump_author())
-
-
-@app.route("/api/dumping/task/close", methods=["POST"])
-@requires_page("dumping")
-def dumping_task_close():
-    d = request.get_json(silent=True) or {}
-    return _dump_call(dumping_store.close_task,
-                      (d.get("id") or "").strip(),
-                      bool(d.get("done", True)))
-
-
-@app.route("/api/dumping/call", methods=["POST"])
-@requires_page("dumping")
-def dumping_call():
-    d = request.get_json(silent=True) or {}
-    return _dump_call(dumping_store.add_call,
-                      (d.get("shop_id") or "").strip(),
-                      (d.get("result") or "other").strip(),
-                      d.get("comment", ""), _dump_author(),
-                      d.get("next_text", ""), d.get("next_due", ""))
-
-
 # ── Хто я і що мені відкрито ─────────────────────────────────────────────
 # Цим живе меню: воно малює лише ті сторінки, які людина може відкрити.
 # Ховати пункти меню — не захист (захист на сервері, вище), а ввічливість:
@@ -1244,9 +1081,7 @@ def admin_state():
         # Входи зі змінних середовища показуємо окремо й лише для відома:
         # правити їх можна тільки на Render.
         "env_logins": ([{"user": DASH_USER, "what": "власник, повний доступ"}]
-                       + ([{"user": VOICE_USER, "what": "озвучка"}] if VOICE_PASS else [])
-                       + [{"user": s["user"], "what": f"{s['name']} · {s['scope']}"}
-                          for s in STAFF]),
+                       + ([{"user": VOICE_USER, "what": "озвучка"}] if VOICE_PASS else [])),
     })
 
 
@@ -1255,8 +1090,7 @@ def admin_state():
 def admin_save_user():
     d = request.get_json(silent=True) or {}
     login = (d.get("login") or "").strip()
-    if login.lower() in {DASH_USER.lower(), VOICE_USER.lower()} \
-            or any(login.lower() == s["user"].lower() for s in STAFF):
+    if login.lower() in {DASH_USER.lower(), VOICE_USER.lower()}:
         return jsonify({"ok": False, "error":
                         "Цей логін заданий у змінних середовища — міняти його "
                         "можна тільки на Render."}), 400

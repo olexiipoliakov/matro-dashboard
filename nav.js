@@ -34,10 +34,7 @@ var PAGES = [
   {href: 'managers.html',  label: 'Менеджери'},
   {href: 'ringostat.html', label: 'Дзвінки'},
   {href: 'rozetka.html',   label: 'Rozetka'},
-  {href: 'audit.html',     label: 'Аудит'},
-  // Без .html: це не файл, а маршрут Flask (/dumping) — сторінку віддає
-  // окремий обробник, бо в неї свій, вужчий доступ.
-  {href: '/dumping',       label: 'Демпінг'}
+  {href: 'audit.html',     label: 'Аудит'}
 ];
 var ME = null;
 
@@ -164,7 +161,7 @@ function currentFile() {
 }
 
 // Посилання в списку бувають двох видів: файл (home.html) і маршрут
-// сервера (/dumping). Порівнюємо без початкового слеша, щоб підсвітка
+// сервера (/щось). Порівнюємо без початкового слеша, щоб підсвітка
 // працювала для обох.
 function isHere(href, here) {
   return href.replace(/^\//, '') === here;
