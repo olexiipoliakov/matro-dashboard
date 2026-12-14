@@ -288,18 +288,25 @@
     var out = {
       from: from, to: to, camps: camps,
       spend: camps.reduce(function (a, c) { return a + (c.spend || 0); }, 0),
-      pxSpend: 0, pxBuy: 0, chatSpend: 0,
+      pxSpend: 0, pxBuy: 0, pxCamps: 0, chatSpend: 0, chatCamps: 0, otherSpend: 0,
       leads: 0, deals: 0, turn: 0,
       off: [], offPaid: null, camprows: [], entry: [], cover: [],
       crmFrom: null, crmTo: null, gapWarn: false
     };
     camps.forEach(function (c) {
-      if (c.goal === 'Покупки') { out.pxSpend += c.spend || 0; out.pxBuy += c.leads || 0; }
+      if (c.goal === 'Покупки') {
+        out.pxSpend += c.spend || 0; out.pxBuy += c.leads || 0; out.pxCamps += 1;
+      }
       // Кампанії на листування й звернення — це саме те, що годує Direct
       // і лід-форми. Їхні витрати тримаємо окремо, щоб було з чим
       // порівняти угоди, які приходять без мітки.
-      if (c.goal === 'Переписки') out.chatSpend += c.spend || 0;
+      if (c.goal === 'Переписки') { out.chatSpend += c.spend || 0; out.chatCamps += 1; }
     });
+    // Усе, що не покупки й не листування: охоплення, трафік, незнайомі
+    // цілі. Зазвичай нуль, але коли ні — цих грошей немає в жодному з
+    // двох рядів, і про них треба сказати, інакше сума не зійдеться з
+    // кабінетом і питання «звідки різниця» повернеться.
+    out.otherSpend = out.spend - out.pxSpend - out.chatSpend;
     if (!CRM) return out;
 
     out.crmFrom = CRM.period_from || null;
@@ -575,10 +582,21 @@
     var C = cur(), d = compute();
 
     // ── плитки ──
-    var html = '<div class="cf-t lead"><div class="cf-l">Витрати за період</div>' +
-      '<div class="cf-v">' + nf(d.spend) + ' <small>' + esc(C) + '</small></div>' +
-      '<div class="cf-s">' + nf(d.camps.length) + ' ' + wCamp(d.camps.length) +
-      ' · на покупки ' + nf(d.pxSpend) + ' ' + esc(C) + '</div></div>';
+    // Витрати верхнього ряду — ТІЛЬКИ кампанії на покупки.
+    //
+    // Раніше тут стояла сума всього кабінету, і поруч, у другому ряду,
+    // окремо лежали витрати на листування — тобто одні й ті самі гроші
+    // рахувались двічі, а ціна конверсійної угоди виходила завищеною.
+    // Тепер кожен ряд ділить свої витрати на свої угоди, а повна
+    // розкладка кабінету — рядком під плитками.
+    var html = '<div class="cf-t lead"><div class="cf-l">Витрати на конверсії</div>' +
+      '<div class="cf-v">' + nf(d.pxSpend) + ' <small>' + esc(C) + '</small></div>' +
+      '<div class="cf-s">' +
+      (d.pxCamps
+        ? nf(d.pxCamps) + ' ' + wCamp(d.pxCamps) + ' на покупки · ' +
+          nf2(pct(d.pxSpend, d.spend)) + '% кабінету'
+        : '<span style="color:var(--warning)">кампаній на покупки в періоді немає</span>') +
+      '</div></div>';
 
     html += '<div class="cf-t px"><div class="cf-l">Покупок за пікселем</div>' +
       '<div class="cf-v">' + nf(d.pxBuy) + '</div>' +
@@ -591,15 +609,17 @@
       nf2(pct(d.deals, d.leads)) + '%<br>чек ' +
       nf(d.deals ? d.turn / d.deals : 0) + ' ₴</div></div>';
 
+    // Знаменник — витрати на покупки, а не весь кабінет: гроші на
+    // листування працюють на другий ряд і там же діляться на свої угоди.
+    // Загальнокабінетну ціну лишаємо другим рядком — як верхню межу, якщо
+    // вважати, що мітку носить лише частина результату.
+    var buyCost = (d.deals && d.pxSpend) ? d.pxSpend / d.deals : 0;
     html += '<div class="cf-t fact"><div class="cf-l">Реальна ціна угоди</div>' +
-      '<div class="cf-v">' + (d.deals ? nf2(d.spend / d.deals) : '—') +
+      '<div class="cf-v">' + (buyCost ? nf2(buyCost) : '—') +
       ' <small>' + esc(C) + '</small></div>' +
-      '<div class="cf-s">усі витрати кабінету ÷ угоди з міткою' +
-      // Кампанії на листування теж у знаменнику, хоч їхній результат іде в
-      // Direct без мітки. Тому поруч — ціна тільки по кампаніях на покупки:
-      // без неї продажні кампанії виглядають дорожчими, ніж вони є.
-      (d.deals && d.pxSpend && Math.round(d.pxSpend) !== Math.round(d.spend)
-        ? '<br>лише кампанії на покупки: <b>' + nf2(d.pxSpend / d.deals) + ' ' +
+      '<div class="cf-s">витрати на покупки ÷ угоди з міткою' +
+      (d.deals && Math.round(d.pxSpend) !== Math.round(d.spend)
+        ? '<br>увесь кабінет ÷ ці угоди: <b>' + nf2(d.spend / d.deals) + ' ' +
           esc(C) + '</b>'
         : '') +
       (d.pxBuy && d.deals
@@ -608,16 +628,30 @@
 
     html += '<div class="cf-t fact"><div class="cf-l">Оборот із цих угод</div>' +
       '<div class="cf-v">' + nf(d.turn) + ' <small>₴</small></div>' +
-      '<div class="cf-s">' + roasHead(C) + ': <b>' + roasCell(d.turn, d.spend, C) + '</b>' +
+      '<div class="cf-s">' + roasHead(C) + ': <b>' +
+      roasCell(d.turn, d.pxSpend || d.spend, C) + '</b>' +
       (d.turn && d.pxSpend && Math.round(d.pxSpend) !== Math.round(d.spend)
-        ? '<br>лише на покупки: <b>' + roasCell(d.turn, d.pxSpend, C) + '</b>'
+        ? '<br>на весь кабінет: <b>' + roasCell(d.turn, d.spend, C) + '</b>'
         : '') + '</div></div>';
     tiles.innerHTML = html;
 
-    var dn = ['Угода зараховується кампанії за збігом <code>utm_campaign</code> із назвою ' +
+    // Розкладка кабінету одним рядком. Поки її не було, два ряди плиток
+    // показували 54 930 і 32 973, а в кабінеті значилось 87 903 — і
+    // питання «звідки 87к» виникало щоразу.
+    var dn = [];
+    if (d.spend) {
+      dn.push('Витрати кабінету за період — <b>' + nf(d.spend) + ' ' + esc(C) +
+        '</b>: на покупки ' + nf(d.pxSpend) + ', на листування ' + nf(d.chatSpend) +
+        (Math.abs(d.otherSpend) >= 1
+          ? ', на інші цілі (охоплення, трафік) ' + nf(d.otherSpend)
+          : '') +
+        '. Верхній ряд ділить на свої угоди тільки першу частину, нижній — другу: ' +
+        'інакше ті самі гроші рахувались би двічі.');
+    }
+    dn.push('Угода зараховується кампанії за збігом <code>utm_campaign</code> із назвою ' +
               'кампанії кабінету. <code>utm_source</code> навмисно не перевіряється: ' +
               'основний кабінет розмічено джерелом <code>dda</code> (за назвою агенції), і ' +
-              'фільтр по словах «facebook/instagram» викинув би майже весь платний трафік.'];
+              'фільтр по словах «facebook/instagram» викинув би майже весь платний трафік.');
     dn.push('Угоди й оборот рахуються як на головній: відмови й рекламації відкинуті, ' +
             'оборот — із товарних рядків угоди. Оборот завжди в гривні, витрати — у валюті ' +
             'кабінету.');
