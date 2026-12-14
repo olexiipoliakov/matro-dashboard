@@ -141,7 +141,32 @@ function shopMatch(col, d){
 
 const REST_KEY = '__rest';
 
+// ── Яку угоду рахуємо ────────────────────────────────────────────────────
+//
+// Та сама мірка, що на плитках головної, на сторінці CRM і в архіві:
+// відмови, помилкові й рекламації — не продаж.
+//
+// Раніше ця таблиця не фільтрувала нічого й показувала за листопад 763
+// угоди, тоді як плитки на тій самій сторінці — 688. Грошей це не
+// зачіпало (у відхилених угод товарних рядків немає взагалі), а от
+// середній чек занижувало на одинадцять відсотків: 9 438 582 ділилось на
+// 763 замість 688, і виходило 12 370 ₴ замість 13 719 ₴.
+const DEAL_DROP_NAMES = ['отказ клиента', 'ошибочный', 'рекламация'];
+
+function dealKeeper(crm){
+  const stages = (crm && crm.meta && crm.meta.stages) || {};
+  const bad = {};
+  Object.keys(stages).forEach(function (id) {
+    const nm = String((stages[id] || {}).name || '').trim().toLowerCase();
+    if (DEAL_DROP_NAMES.indexOf(nm) >= 0) bad[id] = 1;
+  });
+  // Невідома стадія — рахуємо. Мовчки викинути угоду, бо довідник стадій
+  // не доїхав, гірше, ніж показати на кілька угод більше.
+  return function (d) { return !bad[d && d.stage_id]; };
+}
+
 function shopRows(shop, crm, ring){
+  const keep = dealKeeper(crm);
   const turn = {};
   (crm.deal_categories||[]).forEach(c=>{ turn[c.deal_id] = c.turnover || 0; });
 
@@ -167,7 +192,7 @@ function shopRows(shop, crm, ring){
   const rows = {};
   const members = {};   // день → Set(id угод цієї вкладки)
   (crm.deals||[]).forEach(d=>{
-    if(!d.date) return;
+    if(!d.date || !keep(d)) return;
     let key = null;
     for(const col of direct){ if(shopMatch(col, d)){ key = col.k; break; } }
     if(!key){
@@ -258,9 +283,11 @@ function shopShares(crm, ring, ym, mode){
 
   const out = list.map(s=>({name: s.name, key: s.key, n: 0, v: 0}));
   const rest = {name: 'Інше', key: '__rest', n: 0, v: 0};
+  const keep = dealKeeper(crm);
   const src = mode === 'leads' ? (crm.leads || []) : (crm.deals || []);
   src.forEach(rec=>{
     if(!(rec.date || '').startsWith(ym)) return;
+    if(mode !== 'leads' && !keep(rec)) return;
     const i = owner(rec);
     const bucket = i < 0 ? rest : out[i];
     bucket.n += 1;
@@ -391,10 +418,12 @@ function utmRows(crm, ring, ym, shopKey, mode){
   const want = list.findIndex(s=>s.key === shopKey);   // -1 = усі магазини
   const owner = want >= 0 ? shopOwnerFn(crm, ring) : null;
 
+  const keep = dealKeeper(crm);
   const src = mode === 'leads' ? (crm.leads || []) : (crm.deals || []);
   const by = {};
   src.forEach(rec=>{
     if(!(rec.date || '').startsWith(ym)) return;
+    if(mode !== 'leads' && !keep(rec)) return;
     if(owner && owner(rec) !== want) return;
     const s = utmNorm(rec.utm_source) || '(не вказано)';
     const m = utmNorm(rec.utm_medium) || '(не вказано)';

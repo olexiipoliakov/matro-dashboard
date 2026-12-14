@@ -8,6 +8,15 @@ name: Bitrix History Archive
 
 on:
   workflow_dispatch:
+    inputs:
+      refill:
+        description: 'Перерахувати вже зібрані місяці (потрібно один раз, щоб дописати товарні суми)'
+        type: boolean
+        default: false
+      from_month:
+        description: 'З якого місяця, у вигляді 2024-01. Порожньо — з самого початку'
+        type: string
+        default: '2024-01'
   schedule:
     # Щодня о 4:23 UTC. Раніше було раз на місяць — і між архівом та живим
     # вікном щодня росла діра. Тепер архів доходить до вчора, а повторний
@@ -36,12 +45,25 @@ jobs:
         with:
           python-version: '3.11'
 
+      # Ручний запуск уміє перерахувати вже зібрані місяці — це потрібно
+      # один раз, щоб дописати в історію суми за товарними рядками. За
+      # розкладом прапорець завжди порожній, і тоді скрипт сам перебирає
+      # лише два останні місяці.
+      - name: Вибрати режим
+        id: mode
+        run: |
+          ARGS=""
+          if [ "${{ inputs.refill }}" = "true" ]; then ARGS="--refill"; fi
+          if [ -n "${{ inputs.from_month }}" ]; then ARGS="$ARGS --from ${{ inputs.from_month }}"; fi
+          echo "args=$ARGS" >> "$GITHUB_OUTPUT"
+          echo "Аргументи збору: ${ARGS:-(звичайний прогон)}"
+
       - name: Collect history
         env:
           BITRIX_WEBHOOK_URL: ${{ secrets.BITRIX_WEBHOOK_URL }}
         # Без continue-on-error: якщо збір упав, це треба бачити червоним.
         # Зібрані місяці вже у файлі — наступний запуск продовжить із них.
-        run: python fetch_bitrix_history.py
+        run: python fetch_bitrix_history.py ${{ steps.mode.outputs.args }}
 
       - name: Commit archive
         if: always()   # навіть якщо збір обірвався — зберігаємо, що встигли

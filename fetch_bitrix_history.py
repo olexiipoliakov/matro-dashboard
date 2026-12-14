@@ -12,13 +12,21 @@ fetch_bitrix_history.py — архів усієї історії CRM у вигл
 
 Рік такої історії важить кілька сотень кілобайт замість мегабайтів.
 
-Що тут НЕ зберігається і чому. Розбивки за товарами (матраци / аксесуари /
-ліжка) в архіві немає: щоб її порахувати, Bitrix треба питати товарні позиції
-кожної угоди окремо, а це по запиту на угоду — для кількох десятків тисяч
-угод години роботи й ризик упертись у ліміти порталу. Тому сума в архіві —
-це сума угод (OPPORTUNITY, «валом»), а не «за товарами», як на сторінці CRM
-за останні 90 днів. Числа за той самий день із двох джерел відрізнятимуться,
-і це не помилка: у них різні означення. На сторінці це треба підписати.
+Які суми тут лежать. Дві, і це навмисно:
+
+    sum       валова — поле «Сума» угоди (OPPORTUNITY), разом із доставкою,
+              накладеним платежем, заносом і збіркою
+    turnover  товарні рядки без усього переліченого — саме це в дашборді
+              означає «оборот», і саме це порівнюють із головною сторінкою
+
+Товарні рядки доводиться питати по кожній угоді окремо (пачками по 25), тому
+раніше їх тут не було зовсім і архів показував валову суму. Через це листопад
+2026 в історії виглядав на 10 049 769 ₴, а в таблиці по днях — на 9 438 582 ₴,
+і сходились вони тільки в поясненні дрібним шрифтом. Тепер обидві цифри
+рахуються, а які місяці вже перераховані — видно в goods_months.
+
+Розбивки за товарами (матраци / аксесуари / ліжка) в архіві так і немає: вона
+потрібна тільки на живому вікні, а файл роздула б утричі.
 
 Як запускається. Один раз вручну — збирає все від першої угоди в порталі до
 початку «живого» вікна (сьогодні мінус DAYS_BACK). Далі місяці, які вже є у
@@ -26,9 +34,11 @@ fetch_bitrix_history.py — архів усієї історії CRM у вигл
 секунди. Якщо в CRM чистили старі угоди й архів треба перебудувати, видаліть
 bitrix_history.json або запустіть із --rebuild.
 
-    python3 fetch_bitrix_history.py            # дозібрати те, чого немає
-    python3 fetch_bitrix_history.py --rebuild  # перебудувати все з нуля
-    python3 fetch_bitrix_history.py --from 2024-01  # тільки з цього місяця
+    python3 fetch_bitrix_history.py                    # дозібрати те, чого немає
+    python3 fetch_bitrix_history.py --rebuild          # перебудувати все з нуля
+    python3 fetch_bitrix_history.py --from 2024-01     # тільки з цього місяця
+    python3 fetch_bitrix_history.py --refill --from 2024-01   # перерахувати вже зібране
+    python3 fetch_bitrix_history.py --no-products      # швидко, без товарних сум
 """
 import json
 import os
@@ -120,7 +130,44 @@ def fetch_range(method, fields, start, end):
     })
 
 
-def aggregate_month(start, end, stage_names):
+# Скільки угод у місяці ще має сенс розкривати по товарах.
+#
+# Листопад 2023 містить 38 тисяч угод — це разовий імпорт із попередньої
+# системи, у якого DATE_CREATE в усіх однаковий. Питати товарні рядки для
+# нього означає півтори тисячі запитів заради місяця, який усе одно ні з
+# чим не порівнюють. Такі місяці лишаються тільки з валовою сумою, і
+# сторінка про це каже вголос.
+PRODUCT_MONTH_CAP = 3000
+
+# Скільки останніх місяців перебирати заново при кожному прогоні.
+RECHECK_MONTHS = 2
+
+
+def deal_turnover(rows):
+    """Сума товарних рядків угоди: без доставки, накладеного платежу,
+    заносу й збірки.
+
+    Та сама мірка, що в основному зборі (build_deal_categories): у
+    дашборді «оборот» означає вартість товару й нічого більше. Рядок без
+    назви, але з сумою, навмисно не додаємо — у живому зборі він
+    позначається прапорцем для ручної перевірки, і мовчки зарахувати його
+    тут означало б розійтися з головною сторінкою.
+    """
+    total = 0.0
+    for r in rows or []:
+        name = r.get("PRODUCT_NAME", "") or ""
+        price = float(r.get("PRICE_BRUTTO") or r.get("PRICE") or 0)
+        qty = float(r.get("QUANTITY") or 0)
+        amount = price * qty
+        if not name.strip():
+            continue
+        if fb.is_service_line(name):
+            continue
+        total += amount
+    return total
+
+
+def aggregate_month(start, end, stage_names, with_products=True):
     """Підсумки одного місяця: {(дата, менеджер): лічильники}."""
     cells = {}
 
@@ -128,10 +175,27 @@ def aggregate_month(start, end, stage_names):
         key = (d, mid)
         if key not in cells:
             cells[key] = {"deals": 0, "sum": 0.0, "deals_lost": 0, "sum_lost": 0.0,
-                          "leads": 0, "leads_lost": 0}
+                          "turnover": 0.0, "leads": 0, "leads_lost": 0}
         return cells[key]
 
-    for d in fetch_range("crm.deal.list", HIST_DEAL_FIELDS, start, end):
+    deals = fetch_range("crm.deal.list", HIST_DEAL_FIELDS, start, end)
+
+    # Товарні рядки — одним заходом на весь місяць, пачками по 25 угод.
+    # Відхилені не питаємо: у них товарів немає за означенням, а запит
+    # коштує стільки ж, скільки по живій угоді.
+    turn = {}
+    if with_products and deals:
+        keep_ids = [d.get("ID") for d in deals
+                    if stage_names.get(d.get("STAGE_ID", ""), {})
+                       .get("name", "").strip().lower() not in fb.EXCLUDED_STAGE_NAMES]
+        if len(keep_ids) > PRODUCT_MONTH_CAP:
+            print(f"      товари пропущено: {len(keep_ids)} угод у місяці "
+                  f"(поріг {PRODUCT_MONTH_CAP}) — лишається тільки валова сума")
+        else:
+            by_id = fb.fetch_deal_products(keep_ids)
+            turn = {did: deal_turnover(rows) for did, rows in by_id.items()}
+
+    for d in deals:
         day = fb.to_date(d.get("DATE_CREATE"))
         if not day:
             continue
@@ -147,6 +211,7 @@ def aggregate_month(start, end, stage_names):
         else:
             c["deals"] += 1
             c["sum"] += amount
+            c["turnover"] += turn.get(d.get("ID"), 0.0)
 
     for l in fetch_range("crm.lead.list", HIST_LEAD_FIELDS, start, end):
         day = fb.to_date(l.get("DATE_CREATE"))
@@ -171,6 +236,12 @@ def main():
         sys.exit(1)
 
     rebuild = "--rebuild" in sys.argv
+    # --refill: перезібрати місяці, які вже є у файлі. Потрібен один раз,
+    # щоб дописати товарні суми в історію, зібрану до того, як вони тут
+    # з'явились. Без нього такі місяці лишились би назавжди з однією
+    # валовою сумою — months_done їх більше не чіпає.
+    refill = "--refill" in sys.argv
+    no_products = "--no-products" in sys.argv
     from_month = None
     if "--from" in sys.argv:
         from_month = sys.argv[sys.argv.index("--from") + 1]
@@ -182,6 +253,10 @@ def main():
         except Exception:
             data = {}
     months_done = set(data.get("months_done") or [])
+    # Місяці, для яких порахована сума товарних рядків. Потрібні сторінці:
+    # вона має знати, де число — це товар, а де ще стара валова сума, і
+    # сказати про це, а не змішувати мовчки.
+    goods_months = set(data.get("goods_months") or [])
     rows = {f'{r["date"]}|{r["manager_id"]}': r for r in (data.get("rows") or [])}
 
     stage_names = fb.fetch_deal_stages()
@@ -203,22 +278,39 @@ def main():
     todo = months_between(first, last)
     if from_month:
         todo = [m for m in todo if m[0] >= from_month]
-    todo = [m for m in todo if m[0] not in months_done]
+    if not refill:
+        # Останні RECHECK_MONTHS місяців перезбираємо завжди, навіть якщо
+        # вони вже «зроблені».
+        #
+        # Угоду відхиляють не в день створення. Листопад заморозився з 54
+        # відмовами, а через два тижні їх стало 75 — і 380 тисяч гривень,
+        # яких насправді немає, лишились би в архіві назавжди. Два місяці
+        # перебрати — це секунди, а числа перестають розходитись із живими.
+        warm = {m[0] for m in todo[-RECHECK_MONTHS:]}
+        todo = [m for m in todo if m[0] not in months_done or m[0] in warm]
     if not todo:
         print("Нових місяців немає — архів актуальний.")
         return
-    print(f"  місяців до збору: {len(todo)} (вже у файлі: {len(months_done)})")
+    print(f"  місяців до збору: {len(todo)} (вже у файлі: {len(months_done)})"
+          f"{' · перезбираю все' if refill else ''}"
+          f"{' · без товарних сум' if no_products else ''}")
 
     started = datetime.now()
     for i, (label, start, end, full) in enumerate(todo, 1):
         try:
-            cells = aggregate_month(start, end, stage_names)
+            cells = aggregate_month(start, end, stage_names,
+                                    with_products=not no_products)
         except Exception as e:
             # Обірвався один місяць — не втрачаємо решту: що зібрали, те
             # зберігаємо, а місяць лишається «не зробленим» і дозбереться
             # наступним запуском.
             print(f"  ✗ {label}: {type(e).__name__}: {e}")
             break
+        # Перезбираючи місяць, спершу прибираємо його старі рядки. Інакше
+        # день, у якому менеджера перепризначили, лишився б у файлі двічі
+        # — і старим рядком, і новим.
+        for k in [k for k in rows if k.startswith(label)]:
+            del rows[k]
         for (day, mid), c in cells.items():
             rows[f"{day}|{mid}"] = dict(c, date=day, manager_id=mid)
         # Тільки повний місяць вважаємо зробленим. Поточний (і будь-який
@@ -226,19 +318,26 @@ def main():
         # інакше він застрягне напівпорожнім назавжди.
         if full:
             months_done.add(label)
+        got_turnover = any(c.get("turnover") for c in cells.values())
+        if got_turnover:
+            goods_months.add(label)
+        else:
+            goods_months.discard(label)
         print(f"  [{i}/{len(todo)}] {label}: днів {len({d for d, _ in cells})}, "
-              f"рядків {len(cells)}{'' if full else '  (місяць ще не закрито — зберемо ще раз)'}")
+              f"рядків {len(cells)}"
+              f"{', товарні суми є' if got_turnover else ', тільки валова'}"
+              f"{'' if full else '  (місяць ще не закрито — зберемо ще раз)'}")
 
         # Зберігаємо після кожного місяця: збір усієї історії може тривати
         # десятки хвилин, і впасти на середині — нормальна подія.
-        save(data, rows, months_done, users, first, last)
+        save(data, rows, months_done, goods_months, users, first, last)
 
     sec = (datetime.now() - started).total_seconds()
     print(f"✓ готово за {sec / 60:.1f} хв · рядків у архіві: {len(rows)} · "
           f"файл {OUT.stat().st_size / 1024:.0f} КБ")
 
 
-def save(data, rows, months_done, users, first, last):
+def save(data, rows, months_done, goods_months, users, first, last):
     out = {
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "from": str(first),
@@ -247,9 +346,15 @@ def save(data, rows, months_done, users, first, last):
         # Сума тут — «валом» (OPPORTUNITY), без розбивки за товарами.
         # Сторінка має це підписати, щоб ніхто не порівнював її з «за
         # товарами» за останні 90 днів і не шукав неіснуючу розбіжність.
+        # sum — валова (OPPORTUNITY), turnover — сума товарних рядків без
+        # доставки, накладеного платежу, заносу й збірки. Друге і є «оборот»
+        # у значенні дашборду; перше лишаємо, бо для старих місяців іншого
+        # немає, і бо різниця між ними сама по собі корисна.
         "sum_kind": "gross",
+        "turnover_kind": "goods",
         "users": users,
         "months_done": sorted(months_done),
+        "goods_months": sorted(goods_months),
         "rows": sorted(rows.values(), key=lambda r: (r["date"], r["manager_id"])),
     }
     tmp = OUT.with_name(OUT.name + ".tmp")
