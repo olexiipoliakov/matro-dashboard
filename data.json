@@ -1,147 +1,15 @@
 {
-  "generated_at": "2026-12-14 19:04",
+  "generated_at": "2026-12-15 13:00",
   "source": "Meta Marketing API",
   "account": "Plume",
   "account_id": "act_1696448251479550",
   "token_type": "USER",
   "token_expires_at": "2027-01-22",
-  "period": "2026-09-15 — 2026-12-13",
+  "period": "2026-09-16 — 2026-12-14",
   "currency": "грн",
   "currency_code": "UAH",
-  "banners_stale": false,
+  "banners_stale": true,
   "daily": [
-    {
-      "date": "2026-09-15",
-      "campaign": "DDA | дірект матраси | 9.06",
-      "goal": "Переписки",
-      "spend": 438.62,
-      "leads": 7,
-      "cost_per_lead": 62.66,
-      "status": "ACTIVE",
-      "daily_budget": 350,
-      "budget_type": "день"
-    },
-    {
-      "date": "2026-09-15",
-      "campaign": "DDA | дірект кроваті | 12.06",
-      "goal": "Переписки",
-      "spend": 362.62,
-      "leads": 10,
-      "cost_per_lead": 36.26,
-      "status": "ACTIVE",
-      "daily_budget": 350,
-      "budget_type": "день"
-    },
-    {
-      "date": "2026-09-15",
-      "campaign": "DDA | дірект общ матраси + кроваті | 25.06",
-      "goal": "Переписки",
-      "spend": 361.8,
-      "leads": 11,
-      "cost_per_lead": 32.89,
-      "status": "ACTIVE",
-      "daily_budget": 350,
-      "budget_type": "день"
-    },
-    {
-      "date": "2026-09-15",
-      "campaign": "DDA | дірект общ матраси + кроваті | 28.08",
-      "goal": "Переписки",
-      "spend": 378.78,
-      "leads": 8,
-      "cost_per_lead": 47.35,
-      "status": "ACTIVE",
-      "daily_budget": 350,
-      "budget_type": "день"
-    },
-    {
-      "date": "2026-09-15",
-      "campaign": "DDA | конверсії матраси | 29.08.2026",
-      "goal": "Покупки",
-      "spend": 314.08,
-      "leads": 0,
-      "cost_per_lead": 0,
-      "status": "PAUSED",
-      "daily_budget": 375,
-      "budget_type": "день"
-    },
-    {
-      "date": "2026-09-15",
-      "campaign": "DDA | конверсії общ матраси + кроваті | 01.09.2026",
-      "goal": "Покупки",
-      "spend": 352.52,
-      "leads": 0,
-      "cost_per_lead": 0,
-      "status": "PAUSED",
-      "daily_budget": 375,
-      "budget_type": "день"
-    },
-    {
-      "date": "2026-09-15",
-      "campaign": "DDA | конверсії кроваті 2 | 03.09.2026",
-      "goal": "Покупки",
-      "spend": 425.17,
-      "leads": 0,
-      "cost_per_lead": 0,
-      "status": "PAUSED",
-      "daily_budget": 450,
-      "budget_type": "день"
-    },
-    {
-      "date": "2026-09-15",
-      "campaign": "DDA | конверсії матраси + подушка | 03.09.2026",
-      "goal": "Покупки",
-      "spend": 367.73,
-      "leads": 1,
-      "cost_per_lead": 367.73,
-      "status": "PAUSED",
-      "daily_budget": 375,
-      "budget_type": "день"
-    },
-    {
-      "date": "2026-09-15",
-      "campaign": "DDA | конверсії общ матраси + кроваті Ж | 05.09.2026",
-      "goal": "Покупки",
-      "spend": 0.0,
-      "leads": 0,
-      "cost_per_lead": 0,
-      "status": "PAUSED",
-      "daily_budget": 350,
-      "budget_type": "день"
-    },
-    {
-      "date": "2026-09-15",
-      "campaign": "DDA | конверсії матраси + подушка | 09.09.2026",
-      "goal": "Покупки",
-      "spend": 361.42,
-      "leads": 0,
-      "cost_per_lead": 0,
-      "status": "PAUSED",
-      "daily_budget": 375,
-      "budget_type": "день"
-    },
-    {
-      "date": "2026-09-15",
-      "campaign": "DDA | конверсії кроваті | 11.09.2026",
-      "goal": "Покупки",
-      "spend": 407.31,
-      "leads": 1,
-      "cost_per_lead": 407.31,
-      "status": "PAUSED",
-      "daily_budget": 375,
-      "budget_type": "день"
-    },
-    {
-      "date": "2026-09-15",
-      "campaign": "DDA | конверсії общ матраси + кроваті Пумб | 14.09.2026",
-      "goal": "Покупки",
-      "spend": 934.47,
-      "leads": 1,
-      "cost_per_lead": 934.47,
-      "status": "PAUSED",
-      "daily_budget": 375,
-      "budget_type": "день"
-    },
     {
       "date": "2026-09-16",
       "campaign": "DDA | дірект матраси | 9.06",
@@ -19410,7 +19278,7 @@
       "spend": 333.07,
       "leads": 5,
       "cost_per_lead": 66.61,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -19432,7 +19300,7 @@
       "spend": 335.05,
       "leads": 7,
       "cost_per_lead": 47.86,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -19443,7 +19311,7 @@
       "spend": 334.27,
       "leads": 5,
       "cost_per_lead": 66.85,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -19619,7 +19487,7 @@
       "spend": 504.44,
       "leads": 5,
       "cost_per_lead": 100.89,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -19641,7 +19509,7 @@
       "spend": 519.66,
       "leads": 8,
       "cost_per_lead": 64.96,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -19652,7 +19520,7 @@
       "spend": 495.28,
       "leads": 12,
       "cost_per_lead": 41.27,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -19806,7 +19674,7 @@
       "spend": 111.66,
       "leads": 2,
       "cost_per_lead": 55.83,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -19828,7 +19696,7 @@
       "spend": 66.28,
       "leads": 0,
       "cost_per_lead": 0,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -19839,7 +19707,7 @@
       "spend": 40.4,
       "leads": 0,
       "cost_per_lead": 0,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -19993,7 +19861,7 @@
       "spend": 544.67,
       "leads": 12,
       "cost_per_lead": 45.39,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20015,7 +19883,7 @@
       "spend": 507.57,
       "leads": 9,
       "cost_per_lead": 56.4,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20026,7 +19894,7 @@
       "spend": 538.91,
       "leads": 13,
       "cost_per_lead": 41.45,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20180,7 +20048,7 @@
       "spend": 302.46,
       "leads": 5,
       "cost_per_lead": 60.49,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20202,7 +20070,7 @@
       "spend": 372.57,
       "leads": 6,
       "cost_per_lead": 62.09,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20213,7 +20081,7 @@
       "spend": 401.75,
       "leads": 8,
       "cost_per_lead": 50.22,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20356,7 +20224,7 @@
       "spend": 430.99,
       "leads": 9,
       "cost_per_lead": 47.89,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20378,7 +20246,7 @@
       "spend": 403.75,
       "leads": 11,
       "cost_per_lead": 36.7,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20389,7 +20257,7 @@
       "spend": 389.77,
       "leads": 13,
       "cost_per_lead": 29.98,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20477,7 +20345,7 @@
       "spend": 318.57,
       "leads": 3,
       "cost_per_lead": 106.19,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20488,7 +20356,7 @@
       "spend": 337.96,
       "leads": 4,
       "cost_per_lead": 84.49,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20499,7 +20367,7 @@
       "spend": 344.21,
       "leads": 5,
       "cost_per_lead": 68.84,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20587,7 +20455,7 @@
       "spend": 231.61,
       "leads": 2,
       "cost_per_lead": 115.81,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20598,7 +20466,7 @@
       "spend": 238.3,
       "leads": 3,
       "cost_per_lead": 79.43,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20609,7 +20477,7 @@
       "spend": 232.81,
       "leads": 5,
       "cost_per_lead": 46.56,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20661,7 +20529,7 @@
       "date": "2026-12-13",
       "campaign": "DDA | конверсії кроваті new | 30.10.2026",
       "goal": "Покупки",
-      "spend": 490.75,
+      "spend": 491.2,
       "leads": 0,
       "cost_per_lead": 0,
       "status": "ACTIVE",
@@ -20672,9 +20540,9 @@
       "date": "2026-12-13",
       "campaign": "DDA | конверсії общ матраси + кроваті (кроваті) видео | 16.11.2026",
       "goal": "Покупки",
-      "spend": 519.4,
+      "spend": 519.98,
       "leads": 3,
-      "cost_per_lead": 173.13,
+      "cost_per_lead": 173.33,
       "status": "ACTIVE",
       "daily_budget": 375,
       "budget_type": "день"
@@ -20683,9 +20551,9 @@
       "date": "2026-12-13",
       "campaign": "DDA | конверсії матраси + подушка new | 20.11.2026",
       "goal": "Покупки",
-      "spend": 506.54,
+      "spend": 507.5,
       "leads": 1,
-      "cost_per_lead": 506.54,
+      "cost_per_lead": 507.5,
       "status": "ACTIVE",
       "daily_budget": 375,
       "budget_type": "день"
@@ -20697,7 +20565,7 @@
       "spend": 484.55,
       "leads": 7,
       "cost_per_lead": 69.22,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20708,7 +20576,7 @@
       "spend": 453.14,
       "leads": 12,
       "cost_per_lead": 37.76,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     },
@@ -20719,7 +20587,117 @@
       "spend": 440.65,
       "leads": 7,
       "cost_per_lead": 62.95,
+      "status": "PAUSED",
+      "daily_budget": 350,
+      "budget_type": "день"
+    },
+    {
+      "date": "2026-12-14",
+      "campaign": "DDA | дірект матраси | 9.06",
+      "goal": "Переписки",
+      "spend": 282.94,
+      "leads": 7,
+      "cost_per_lead": 40.42,
       "status": "ACTIVE",
+      "daily_budget": 350,
+      "budget_type": "день"
+    },
+    {
+      "date": "2026-12-14",
+      "campaign": "DDA | дірект кроваті | 12.06",
+      "goal": "Переписки",
+      "spend": 330.73,
+      "leads": 5,
+      "cost_per_lead": 66.15,
+      "status": "ACTIVE",
+      "daily_budget": 350,
+      "budget_type": "день"
+    },
+    {
+      "date": "2026-12-14",
+      "campaign": "DDA | дірект общ матраси + кроваті | 25.06",
+      "goal": "Переписки",
+      "spend": 334.2,
+      "leads": 11,
+      "cost_per_lead": 30.38,
+      "status": "ACTIVE",
+      "daily_budget": 350,
+      "budget_type": "день"
+    },
+    {
+      "date": "2026-12-14",
+      "campaign": "DDA | дірект общ матраси + кроваті | 28.08",
+      "goal": "Переписки",
+      "spend": 324.14,
+      "leads": 15,
+      "cost_per_lead": 21.61,
+      "status": "ACTIVE",
+      "daily_budget": 350,
+      "budget_type": "день"
+    },
+    {
+      "date": "2026-12-14",
+      "campaign": "DDA | конверсії кроваті new | 30.10.2026",
+      "goal": "Покупки",
+      "spend": 313.62,
+      "leads": 2,
+      "cost_per_lead": 156.81,
+      "status": "ACTIVE",
+      "daily_budget": 375,
+      "budget_type": "день"
+    },
+    {
+      "date": "2026-12-14",
+      "campaign": "DDA | конверсії общ матраси + кроваті (кроваті) видео | 16.11.2026",
+      "goal": "Покупки",
+      "spend": 311.07,
+      "leads": 0,
+      "cost_per_lead": 0,
+      "status": "ACTIVE",
+      "daily_budget": 375,
+      "budget_type": "день"
+    },
+    {
+      "date": "2026-12-14",
+      "campaign": "DDA | конверсії матраси + подушка new | 20.11.2026",
+      "goal": "Покупки",
+      "spend": 293.1,
+      "leads": 1,
+      "cost_per_lead": 293.1,
+      "status": "ACTIVE",
+      "daily_budget": 375,
+      "budget_type": "день"
+    },
+    {
+      "date": "2026-12-14",
+      "campaign": "DDA | дірект кроваті | 05.12",
+      "goal": "Переписки",
+      "spend": 348.74,
+      "leads": 8,
+      "cost_per_lead": 43.59,
+      "status": "PAUSED",
+      "daily_budget": 350,
+      "budget_type": "день"
+    },
+    {
+      "date": "2026-12-14",
+      "campaign": "DDA | дірект общ матраси + кроваті | 05.12",
+      "goal": "Переписки",
+      "spend": 371.62,
+      "leads": 5,
+      "cost_per_lead": 74.32,
+      "status": "PAUSED",
+      "daily_budget": 350,
+      "budget_type": "день"
+    },
+    {
+      "date": "2026-12-14",
+      "campaign": "DDA | дірект общ матраси + кроваті | 05.12.2026",
+      "goal": "Переписки",
+      "spend": 366.71,
+      "leads": 5,
+      "cost_per_lead": 73.34,
+      "status": "PAUSED",
       "daily_budget": 350,
       "budget_type": "день"
     }
