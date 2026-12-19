@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-18 11:55",
+ "generated_at": "2026-12-19 11:26",
  "source": "Rozetka Seller API",
- "period_from": "2025-11-13",
- "period_to": "2026-12-18",
+ "period_from": "2025-11-14",
+ "period_to": "2026-12-19",
  "currency": "грн",
  "cabinets": [
   {
@@ -81,12 +81,12 @@
    "error": "гортання не працює — у даних лише перша сторінка (2 замовлень)",
    "orders": [
     {
-     "id": "914301493",
-     "date": "2026-12-04",
+     "id": "916136024",
+     "date": "2026-12-18",
      "status": "",
-     "status_id": "4",
+     "status_id": "26",
      "group": "work",
-     "amount": 6240.0,
+     "amount": 8125.0,
      "reason": "",
      "shipped": "",
      "lead_days": null,
