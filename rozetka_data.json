@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-19 11:26",
+ "generated_at": "2026-12-20 11:36",
  "source": "Rozetka Seller API",
- "period_from": "2025-11-14",
- "period_to": "2026-12-19",
+ "period_from": "2025-11-15",
+ "period_to": "2026-12-20",
  "currency": "грн",
  "cabinets": [
   {
@@ -19,7 +19,7 @@
    "key": "c2",
    "name": "Полгородник",
    "ok": true,
-   "error": "гортання не працює — у даних лише перша сторінка (4 замовлень)",
+   "error": "гортання не працює — у даних лише перша сторінка (3 замовлень)",
    "orders": [
     {
      "id": "914596840",
@@ -56,18 +56,6 @@
      "shipped": "",
      "lead_days": null,
      "items": []
-    },
-    {
-     "id": "912487123",
-     "date": "2026-11-20",
-     "status": "",
-     "status_id": "4",
-     "group": "work",
-     "amount": 18582.0,
-     "reason": "",
-     "shipped": "",
-     "lead_days": null,
-     "items": []
     }
    ],
    "paging": "",
@@ -78,8 +66,32 @@
    "key": "c3",
    "name": "Долгополова",
    "ok": true,
-   "error": "гортання не працює — у даних лише перша сторінка (2 замовлень)",
+   "error": "гортання не працює — у даних лише перша сторінка (4 замовлень)",
    "orders": [
+    {
+     "id": "916282438",
+     "date": "2026-12-20",
+     "status": "",
+     "status_id": "26",
+     "group": "work",
+     "amount": 5917.0,
+     "reason": "",
+     "shipped": "",
+     "lead_days": null,
+     "items": []
+    },
+    {
+     "id": "916259491",
+     "date": "2026-12-19",
+     "status": "",
+     "status_id": "26",
+     "group": "work",
+     "amount": 5029.0,
+     "reason": "",
+     "shipped": "",
+     "lead_days": null,
+     "items": []
+    },
     {
      "id": "916136024",
      "date": "2026-12-18",
