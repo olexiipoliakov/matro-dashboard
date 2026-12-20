@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20 09:18",
+  "generated_at": "2026-12-20 14:48",
   "source": "Meta Marketing API",
   "account": "Plume",
   "account_id": "act_1696448251479550",
@@ -8,7 +8,7 @@
   "period": "2026-09-21 — 2026-12-19",
   "currency": "грн",
   "currency_code": "UAH",
-  "banners_stale": false,
+  "banners_stale": true,
   "daily": [
     {
       "date": "2026-09-21",
@@ -20375,9 +20375,9 @@
       "date": "2026-12-19",
       "campaign": "DDA | конверсії общ матраси + кроваті (кроваті) видео | 18.12.2026",
       "goal": "Покупки",
-      "spend": 345.55,
+      "spend": 345.7,
       "leads": 1,
-      "cost_per_lead": 345.55,
+      "cost_per_lead": 345.7,
       "status": "ACTIVE",
       "daily_budget": 375,
       "budget_type": "день"
