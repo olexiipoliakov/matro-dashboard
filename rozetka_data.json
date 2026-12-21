@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-20 11:36",
+ "generated_at": "2026-12-21 14:01",
  "source": "Rozetka Seller API",
- "period_from": "2025-11-15",
- "period_to": "2026-12-20",
+ "period_from": "2025-11-16",
+ "period_to": "2026-12-21",
  "currency": "грн",
  "cabinets": [
   {
@@ -66,7 +66,7 @@
    "key": "c3",
    "name": "Долгополова",
    "ok": true,
-   "error": "гортання не працює — у даних лише перша сторінка (4 замовлень)",
+   "error": "гортання не працює — у даних лише перша сторінка (3 замовлень)",
    "orders": [
     {
      "id": "916282438",
@@ -99,18 +99,6 @@
      "status_id": "26",
      "group": "work",
      "amount": 8125.0,
-     "reason": "",
-     "shipped": "",
-     "lead_days": null,
-     "items": []
-    },
-    {
-     "id": "913796669",
-     "date": "2026-11-30",
-     "status": "",
-     "status_id": "61",
-     "group": "work",
-     "amount": 7200.0,
      "reason": "",
      "shipped": "",
      "lead_days": null,
