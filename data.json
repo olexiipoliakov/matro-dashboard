@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21 10:28",
+  "generated_at": "2026-12-21 18:11",
   "source": "Meta Marketing API",
   "account": "Plume",
   "account_id": "act_1696448251479550",
@@ -8,7 +8,7 @@
   "period": "2026-09-22 — 2026-12-20",
   "currency": "грн",
   "currency_code": "UAH",
-  "banners_stale": false,
+  "banners_stale": true,
   "daily": [
     {
       "date": "2026-09-22",
@@ -20048,7 +20048,7 @@
       "spend": 390.73,
       "leads": 0,
       "cost_per_lead": 0,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 375,
       "budget_type": "день"
     },
@@ -20158,7 +20158,7 @@
       "spend": 345.7,
       "leads": 1,
       "cost_per_lead": 345.7,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 375,
       "budget_type": "день"
     },
@@ -20210,9 +20210,9 @@
       "date": "2026-12-20",
       "campaign": "DDA | конверсії кроваті new | 30.10.2026",
       "goal": "Покупки",
-      "spend": 536.93,
+      "spend": 536.96,
       "leads": 1,
-      "cost_per_lead": 536.93,
+      "cost_per_lead": 536.96,
       "status": "ACTIVE",
       "daily_budget": 375,
       "budget_type": "день"
@@ -20243,9 +20243,9 @@
       "date": "2026-12-20",
       "campaign": "DDA | конверсії матраси + подушка new | 18.12.2026",
       "goal": "Покупки",
-      "spend": 580.85,
+      "spend": 581.39,
       "leads": 2,
-      "cost_per_lead": 290.43,
+      "cost_per_lead": 290.69,
       "status": "ACTIVE",
       "daily_budget": 375,
       "budget_type": "день"
@@ -20254,10 +20254,10 @@
       "date": "2026-12-20",
       "campaign": "DDA | конверсії общ матраси + кроваті (кроваті) видео | 18.12.2026",
       "goal": "Покупки",
-      "spend": 510.43,
+      "spend": 510.94,
       "leads": 0,
       "cost_per_lead": 0,
-      "status": "ACTIVE",
+      "status": "PAUSED",
       "daily_budget": 375,
       "budget_type": "день"
     }
