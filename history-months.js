@@ -17,6 +17,21 @@
 const HIST_FROM = '2025-01';   // 2023-11 — міграційний дамп, 2024 не потрібен
 const HIST_SHOW = 6;           // скільки останніх місяців видно до натискання кнопки
 
+// Яку суму показувати: 'gross' — валова (поле «Сума» угоди, з доставкою,
+// накладеним платежем, заносом і збіркою), 'goods' — тільки товарні рядки.
+//
+// За замовчуванням валова, і це не випадковість: вона порахована за всю
+// історію, тож колонка «до торік» заповнена скрізь. Товарні суми архів
+// добирає поступово, і поки бекфіл не пройшов, у режимі «товар» більшість
+// місяців порожні. Коли добере — обидва режими стануть однаково повними.
+//
+// Чому взагалі два режими, а не одне «правильне» число. Для порівняння
+// років валова нічим не гірша: послуги тримаються на 2,4% і в чисельнику,
+// і в знаменнику, тож скорочуються. А для «скільки ми продали товару»
+// потрібна саме товарна. Це два різні питання, і підміняти одне одним —
+// рівно та помилка, через яку листопад колись розійшовся на 611 тисяч.
+const HIST_MODE_KEY = 'hist-money-mode';
+
 (function () {
   const host = document.getElementById('hist-months');
   if (!host) return;
@@ -46,6 +61,13 @@ const HIST_SHOW = 6;           // скільки останніх місяців
       transition:color 160ms ease, background 160ms ease}
     .hm-more:hover{color:var(--ink);background:rgba(255,255,255,.06)}
     .hm-note{font-size:11.5px;color:var(--ink-dim);margin-top:10px;line-height:1.5}
+    .hm-sw{display:inline-flex;gap:3px;padding:3px;margin:0 0 12px;
+      background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:11px}
+    .hm-sw button{font-family:inherit;font-size:12px;font-weight:600;color:var(--ink-dim);
+      background:none;border:0;border-radius:8px;padding:6px 13px;cursor:pointer;
+      transition:color 160ms ease, background 160ms ease}
+    .hm-sw button:hover{color:var(--ink)}
+    .hm-sw button.on{color:var(--ink);background:rgba(255,255,255,.09)}
   `;
   document.head.appendChild(style);
 
@@ -82,24 +104,26 @@ const HIST_SHOW = 6;           // скільки останніх місяців
     return daysInMonth(ym);
   }
 
-  // Підпис під таблицею пишемо по факту, а не раз і назавжди: поки архів
-  // не перерахували, частина місяців лишається з валовою сумою, і мовчати
-  // про це не можна — саме з цього почалась розбіжність у 611 тисяч.
-  function noteText(months, by) {
-    const bad = months.filter(m => !by[m].goods);
+  // Підпис під таблицею залежить від режиму: у кожному з них «оборот»
+  // означає інше, і не сказати цього — найкоротший шлях до розбіжності,
+  // яку потім шукають півдня.
+  function noteText(mode, months, by) {
+    if (mode === 'gross') {
+      return 'Оборот — <b>валовий</b>: поле «Сума» угоди, разом із доставкою, '
+           + 'накладеним платежем, заносом і збіркою. Саме тому він більший за '
+           + 'оборот у таблиці «Замовлення по днях», де рахуються лише товарні '
+           + 'рядки. Для порівняння років це не заважає: послуги тримаються '
+           + 'близько 2,4% і в цьому році, і в торішньому.';
+    }
+    const bad = months.filter(ym => !by[ym].goods);
     if (!bad.length) {
       return 'Оборот — <b>за товарними рядками</b>, без доставки, накладеного платежу, '
-           + 'заносу й збірки: те саме, що в таблиці «Замовлення по днях».';
-    }
-    if (bad.length === months.length) {
-      return 'Оборот — <b>валовий</b> (поле «Сума» угоди, разом із доставкою й накладеним '
-           + 'платежем), тому з таблицею «Замовлення по днях» не зійдеться. Щоб перерахувати '
-           + 'за товарними рядками, запустіть воркфлоу «Bitrix History Archive» '
-           + 'з галочкою «Перерахувати вже зібрані місяці».';
+           + 'заносу й збірки: те саме число, що в таблиці «Замовлення по днях».';
     }
     return 'Оборот — <b>за товарними рядками</b>, без доставки й накладеного платежу. '
-         + 'Місяці, позначені «валова» (' + bad.length + ' із ' + months.length
-         + '), архів ще не перерахував — там сума з доставкою.';
+         + 'Для ' + bad.length + ' місяців із ' + months.length + ' архів їх ще не '
+         + 'порахував — там прочерк. Щоб добрати, запустіть воркфлоу '
+         + '«Bitrix History Archive» з галочкою «Перерахувати вже зібрані місяці».';
   }
 
   function render(hist) {
@@ -120,31 +144,38 @@ const HIST_SHOW = 6;           // скільки останніх місяців
       m.lost += r.leads_lost || 0;
       m.days.add(r.date);
     });
-    // Оборот місяця — це товарні рядки. Валову показуємо тільки там, де
-    // товарних ще немає: у дашборді «оборот» означає вартість товару без
-    // доставки, накладеного платежу, заносу й збірки, і саме з цим числом
-    // звіряють таблицю «Замовлення по днях».
-    Object.keys(by).forEach(ym => {
-      const m = by[ym];
-      m.goods = goods.has(ym);
-      m.money = m.goods ? m.turnover : m.sum;
-    });
+    Object.keys(by).forEach(ym => { by[ym].goods = goods.has(ym); });
+
+    // Скільки грошей показує місяць у поточному режимі. null означає «цього
+    // числа для місяця немає» — тоді не малюємо ні суму, ні чек, ні відсоток.
+    // Нуль і «немає» — різні речі, і плутати їх не можна: нуль сказав би,
+    // що місяць не продав нічого.
+    const moneyOf = (m, mode) =>
+      mode === 'goods' ? (m.goods ? m.turnover : null) : m.sum;
 
     const months = Object.keys(by).sort();
     if (!months.length) {
       host.innerHTML = '<div class="hm-note">Архів порожній або ще не зібраний.</div>';
       return;
     }
-    const maxSum = Math.max(1, ...months.map(m => by[m].money));
+    let mode = 'gross';
+    try {
+      const saved = localStorage.getItem(HIST_MODE_KEY);
+      if (saved === 'goods' || saved === 'gross') mode = saved;
+    } catch (e) { /* приватне вікно — лишається типовий режим */ }
 
-    // Каркас малюємо один раз, далі перемальовуємо тільки tbody — інакше
-    // довелося б щоразу наново вішати обробник на кнопку.
-    host.innerHTML = `<div class="hm-wrap"><table class="hm">
-      <thead><tr><th>Місяць</th><th>Угоди</th><th>Оборот</th><th>Чек</th>
+    // Каркас малюємо один раз, далі перемальовуємо тільки tbody і підписи —
+    // інакше довелося б щоразу наново вішати обробники на кнопки.
+    host.innerHTML = `<div class="hm-sw">
+        <button type="button" data-mode="gross">Валова</button>
+        <button type="button" data-mode="goods">Товар</button>
+      </div>
+      <div class="hm-wrap"><table class="hm">
+      <thead><tr><th>Місяць</th><th>Угоди</th><th class="hm-money">Оборот</th><th>Чек</th>
       <th>Ліди</th><th>Брак</th><th>Конверсія</th><th>Оборот до торік</th></tr></thead>
       <tbody></tbody></table></div>
       <button type="button" class="hm-more" style="display:none"></button>
-      <div class="hm-note">${noteText(months, by)} Відмови, помилкові й рекламації
+      <div class="hm-note"><span class="hm-note-mode"></span> Відмови, помилкові й рекламації
       не рахуються — та сама мірка, що в таблиці «Замовлення по днях» і на плитках.
       Розрізу по каналах, сайтах і категоріях в архіві немає.
       Дані з ${esc(hist.from || '—')} по ${esc(hist.to || '—')},
@@ -154,13 +185,34 @@ const HIST_SHOW = 6;           // скільки останніх місяців
     const btn = host.querySelector('.hm-more');
     let openAll = false;
 
-    const yearRow = (y, a) => `<tr class="hm-year"><td>${y} — разом</td>
-      <td>${nf(a.deals)}</td><td>${nf(a.money)} ₴</td>
-      <td>${nf(a.money / Math.max(1, a.deals))} ₴</td>
+    // Річний підсумок складає тільки ті місяці, у яких число в цьому режимі
+    // є. Якщо склалися не всі — кажемо скільки, інакше рядок виглядав би як
+    // повний рік, а був би частиною.
+    // Річний підсумок грошей показуємо, тільки коли число є за ВСІ місяці
+    // року. Часткова сума в рядку «2026 — разом» читається як рік, і саме
+    // так народжуються цифри, які потім цитують у звітах.
+    const yearRow = (y, a) => `<tr class="hm-year"><td>${y} — разом${
+        a.missing ? ` <span class="hm-part" title="Товарні суми пораховані лише за ${
+          a.have} ${mon(a.have)} із ${a.have + a.missing}">не всі місяці</span>` : ''}</td>
+      <td>${nf(a.deals)}</td>
+      <td>${a.missing ? '<span style="color:var(--ink-dim)">—</span>' : nf(a.money) + ' ₴'}</td>
+      <td>${a.missing || !a.deals ? '—' : nf(a.money / a.deals) + ' ₴'}</td>
       <td>${nf(a.leads)}</td><td>${nf(a.lost)}</td>
       <td>${a.leads ? (a.deals / a.leads * 100).toFixed(1) : '—'}%</td><td></td></tr>`;
 
     function draw() {
+      // Підписи, що залежать від режиму, оновлюємо тут же: інакше при
+      // перемиканні цифри змінились би, а шапка лишилась від старого.
+      host.querySelectorAll('.hm-sw button').forEach(b =>
+        b.classList.toggle('on', b.dataset.mode === mode));
+      host.querySelector('.hm-money').textContent =
+        mode === 'goods' ? 'Оборот · товар' : 'Оборот · валова';
+      host.querySelector('.hm-note-mode').innerHTML = noteText(mode, months, by);
+
+      // Масштаб смужки — по найбільшому з доступних у цьому режимі.
+      const vals = months.map(ym => moneyOf(by[ym], mode)).filter(v => v != null);
+      const maxSum = Math.max(1, ...vals);
+
       // Згорнутий вигляд — тільки останні місяці й без річних підсумків:
       // рядок «2026 — разом» поруч із шістьма місяцями виглядав би як
       // сума видимого, а він рахується по всьому року.
@@ -170,21 +222,30 @@ const HIST_SHOW = 6;           // скільки останніх місяців
 
       shown.forEach(ym => {
         const y = ym.slice(0, 4);
+        const v = by[ym];
+        const money = moneyOf(v, mode);
+
         if (openAll) {
           if (curYear !== null && y !== curYear) { rows.push(yearRow(curYear, acc)); acc = null; }
-          if (!acc) { curYear = y; acc = {deals: 0, money: 0, leads: 0, lost: 0}; }
-          const v0 = by[ym];
-          acc.deals += v0.deals; acc.money += v0.money; acc.leads += v0.leads; acc.lost += v0.lost;
+          if (!acc) { curYear = y; acc = {deals: 0, money: 0, leads: 0, lost: 0,
+                                          have: 0, missing: 0}; }
+          // Угоди, ліди й брак — це робота відділу, вона не залежить від
+          // того, яку суму ми зараз дивимось: сумуємо за весь рік завжди.
+          // Інакше конверсія рахувалась би від угод двох місяців і лідів
+          // дванадцяти — спіймано на перевірці, 5,8% замість 30%.
+          acc.deals += v.deals; acc.leads += v.leads; acc.lost += v.lost;
+          if (money == null) { acc.missing += 1; }
+          else { acc.have += 1; acc.money += money; }
         }
-        const v = by[ym];
 
         const prev = by[`${+y - 1}-${ym.slice(5, 7)}`];
+        const prevMoney = prev ? moneyOf(prev, mode) : null;
         let yoy = '<span style="color:var(--ink-dim)">—</span>';
-        // Рік до року порівнюємо тільки однакові суми: якщо торік лежить
-        // валова, а цьогоріч товарна, «зростання» було б вигадкою на самій
-        // лише доставці.
-        if (prev && prev.money > 0 && prev.goods === v.goods) {
-          const d = (v.money / prev.money - 1) * 100;
+        // Обидва боки — в одному режимі, тож порівнюється однакове з
+        // однаковим завжди. Прочерк лишається тільки там, де в котромусь
+        // році числа немає зовсім.
+        if (prevMoney && money != null) {
+          const d = (money / prevMoney - 1) * 100;
           yoy = `<span class="${d >= 0 ? 'hm-up' : 'hm-down'}">${d >= 0 ? '+' : ''}${d.toFixed(0)}%</span>`;
         }
 
@@ -197,13 +258,16 @@ const HIST_SHOW = 6;           // скільки останніх місяців
           ? ` <span class="hm-part" title="В архіві лише ${have} днів із ${exp}">неповний</span>`
           : (!done.has(ym) ? ' <span class="hm-part" title="Місяць ще не закрито">триває</span>' : '');
 
+        const cell = money == null
+          ? '<span style="color:var(--ink-dim)" title="Архів ще не рахував товарні '
+            + 'рядки за цей місяць">ще не пораховано</span>'
+          : `${nf(money)} ₴<i><b style="width:${(money / maxSum * 100).toFixed(1)}%"></b></i>`;
+
         rows.push(`<tr>
           <td>${MON[+ym.slice(5, 7) - 1]} ${y}${mark}</td>
           <td>${nf(v.deals)}</td>
-          <td class="hm-bar">${nf(v.money)} ₴${v.goods ? '' :
-            ' <span class="hm-part" title="Для цього місяця архів має лише валову суму — з доставкою й накладеним платежем">валова</span>'}
-            <i><b style="width:${(v.money / maxSum * 100).toFixed(1)}%"></b></i></td>
-          <td>${nf(v.money / Math.max(1, v.deals))} ₴</td>
+          <td class="hm-bar">${cell}</td>
+          <td>${money == null ? '—' : nf(money / Math.max(1, v.deals)) + ' ₴'}</td>
           <td>${nf(v.leads)}</td>
           <td>${nf(v.lost)}</td>
           <td>${v.leads ? (v.deals / v.leads * 100).toFixed(1) : '—'}%</td>
@@ -220,6 +284,17 @@ const HIST_SHOW = 6;           // скільки останніх місяців
     }
 
     btn.addEventListener('click', () => { openAll = !openAll; draw(); });
+
+    host.querySelector('.hm-sw').addEventListener('click', e => {
+      const b = e.target.closest('button[data-mode]');
+      if (!b || b.dataset.mode === mode) return;
+      mode = b.dataset.mode;
+      // Вибір запам'ятовуємо: хто дивиться на товарні суми, дивиться на них
+      // щодня, і перемикати при кожному відкритті сторінки — зайва робота.
+      try { localStorage.setItem(HIST_MODE_KEY, mode); } catch (err) {}
+      draw();
+    });
+
     draw();
   }
 
