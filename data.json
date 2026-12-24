@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24 10:15",
+  "generated_at": "2026-12-24 11:55",
   "source": "Meta Marketing API",
   "account": "Plume",
   "account_id": "act_1696448251479550",
@@ -8,7 +8,7 @@
   "period": "2026-09-25 — 2026-12-23",
   "currency": "грн",
   "currency_code": "UAH",
-  "banners_stale": false,
+  "banners_stale": true,
   "daily": [
     {
       "date": "2026-09-25",
@@ -19869,7 +19869,7 @@
       "date": "2026-12-23",
       "campaign": "DDA | конверсії кроваті new | 30.10.2026",
       "goal": "Покупки",
-      "spend": 359.42,
+      "spend": 359.48,
       "leads": 0,
       "cost_per_lead": 0,
       "status": "ACTIVE",
