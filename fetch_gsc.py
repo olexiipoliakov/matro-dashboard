@@ -241,6 +241,11 @@ SITES = [
 OUT = Path(__file__).parent / "seo_data.json"
 SCOPES = ["https://www.googleapis.com/auth/webmasters.readonly"]
 
+# Заповнюється в get_service() і їде у файл — щоб відповідь на «чому сайту
+# немає на сторінці» була видна на самій сторінці, а не тільки в логу
+# GitHub Actions, куди по кожному такому питанню лізти незручно.
+SERVICE_ACCOUNT_EMAIL = ""
+
 # Ключ — либо из переменной окружения (GitHub Actions), либо из файла рядом
 KEY_ENV  = os.environ.get("GSC_SERVICE_ACCOUNT_JSON", "")
 KEY_FILE = Path(__file__).parent / "gsc_key.json"
@@ -253,11 +258,13 @@ def get_service():
         info = json.loads(KEY_FILE.read_text())
     else:
         raise RuntimeError("GSC ключ не найден: задайте GSC_SERVICE_ACCOUNT_JSON или положите gsc_key.json рядом")
-    # Друкуємо пошту сервісного акаунта: саме її треба додати в «Користувачі
-    # та дозволи» ресурса в Search Console. Найчастіша причина «немає
-    # доступу» — додали власну пошту замість цієї, а дізнатись її інакше
-    # нізвідки: приватний ключ лежить у секреті GitHub і в лог не потрапляє.
-    print(f"сервісний акаунт: {info.get('client_email', '?')}")
+    # Пошта сервісного акаунта: саме її треба додати в «Користувачі та
+    # дозволи» ресурса в Search Console. Найчастіша причина «немає доступу» —
+    # додали власну пошту замість цієї, а дізнатись її інакше нізвідки:
+    # приватний ключ лежить у секреті GitHub і в лог не потрапляє.
+    global SERVICE_ACCOUNT_EMAIL
+    SERVICE_ACCOUNT_EMAIL = info.get("client_email", "")
+    print(f"сервісний акаунт: {SERVICE_ACCOUNT_EMAIL or '?'}")
     creds = service_account.Credentials.from_service_account_info(info, scopes=SCOPES)
     return build("searchconsole", "v1", credentials=creds, cache_discovery=False)
 
@@ -658,6 +665,18 @@ if __name__ == "__main__":
                 result["sites"].append(old_site)
                 print(f"  ↺ {old_site.get('site_name')}: залишено дані від {old_site['stale_since']}")
         del prev
+
+    # Діагностика доступу їде у файл поруч із даними. Сайт, якого немає в
+    # result["sites"], на сторінці просто не має вкладки — і виглядає це так,
+    # ніби дашборд зламався. Тут написано, чий це акаунт і що він насправді
+    # бачить, тож сторінка може сказати це вголос.
+    present = {s.get("site_name") for s in result["sites"]}
+    result["access"] = {
+        "service_account": SERVICE_ACCOUNT_EMAIL,
+        "available": sorted({host_of(a) for a in available}),
+        "missing": [{"name": s["name"], "host": host_of(s["id"])}
+                    for s in SITES if s["name"] not in present],
+    }
 
     tmp = OUT.with_name(OUT.name + ".tmp")
     # Пишемо потоком у файл і без відступів. json.dumps(..., indent=2) спершу

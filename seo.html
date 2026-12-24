@@ -303,6 +303,7 @@
   </header>
 
   <div id="error-box"></div>
+  <div id="access-note"></div>
   <div class="site-tabs" id="site-tabs"></div>
 
   <div class="period-bar">
@@ -399,6 +400,28 @@ function renderSiteTabs(){
   el.innerHTML=SITES.map((s,i)=>
     `<button class="site-tab ${i===CUR?'active':''}" onclick="switchSite(${i},this)">${s.site_name}</button>`
   ).join('');
+  renderAccessNote();
+}
+
+// Сайт без доступу просто не має вкладки, і сторінка мовчить — а виглядає
+// це як поломка дашборда. Тому кажемо прямо: чий це акаунт, що він бачить
+// і що зробити. Пошта сервісного акаунта ніде більше не видна: ключ
+// лежить у секреті GitHub.
+function renderAccessNote(){
+  const host=document.getElementById('access-note');
+  if(!host) return;
+  const a=(DATA&&DATA.access)||null;
+  if(!a||!(a.missing||[]).length){ host.innerHTML=''; return; }
+  const miss=a.missing.map(m=>`<b>${m.name}</b> (${m.host})`).join(', ');
+  const seen=(a.available||[]).length
+    ? (a.available||[]).map(h=>`<code>${h}</code>`).join(', ')
+    : '<i>жодного ресурса</i>';
+  host.innerHTML=`<div class="err" style="margin-bottom:14px">
+    Немає доступу до ${miss} — тому вкладки й даних по ньому тут не буде.<br>
+    Сервісний акаунт <code>${a.service_account||'(невідомий)'}</code> бачить: ${seen}.<br>
+    Щоб сайт зʼявився, додайте саме цю пошту в Search Console →
+    Налаштування → Користувачі та дозволи, роль «Обмежений», і запустіть збір ще раз.
+  </div>`;
 }
 
 function switchSite(i,btn){
