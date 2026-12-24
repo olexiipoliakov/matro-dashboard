@@ -253,6 +253,11 @@ def get_service():
         info = json.loads(KEY_FILE.read_text())
     else:
         raise RuntimeError("GSC ключ не найден: задайте GSC_SERVICE_ACCOUNT_JSON или положите gsc_key.json рядом")
+    # Друкуємо пошту сервісного акаунта: саме її треба додати в «Користувачі
+    # та дозволи» ресурса в Search Console. Найчастіша причина «немає
+    # доступу» — додали власну пошту замість цієї, а дізнатись її інакше
+    # нізвідки: приватний ключ лежить у секреті GitHub і в лог не потрапляє.
+    print(f"сервісний акаунт: {info.get('client_email', '?')}")
     creds = service_account.Credentials.from_service_account_info(info, scopes=SCOPES)
     return build("searchconsole", "v1", credentials=creds, cache_discovery=False)
 
@@ -562,10 +567,32 @@ def accessible_properties(service):
     return [e.get("siteUrl") for e in entries if e.get("siteUrl")]
 
 
+def host_of(site_id):
+    """Нормалізований хост ресурсу. sc-domain:matroluxe.com,
+    https://www.matroluxe.com/ і http://matroluxe.com/ — це один сайт."""
+    s = str(site_id).strip()
+    if s.startswith("sc-domain:"):
+        host = s[len("sc-domain:"):]
+    else:
+        host = urlparse(s).netloc or s
+    host = host.lower().strip("/")
+    return host[4:] if host.startswith("www.") else host
+
+
 def resolve_site_id(site, available):
     """Обираємо те написання ресурсу, до якого є доступ."""
     for v in [site["id"]] + list(site.get("alt_ids", [])):
         if v in available:
+            return v
+    # Жодне з перелічених написань не збіглося — шукаємо за хостом. У Search
+    # Console той самий сайт буває доданий як завгодно (домен, www, http,
+    # навіть з портом), і перелічувати всі варіанти руками безнадійно:
+    # matroluxe.com уже має пʼять альтернатив і все одно не знайшовся.
+    # Порівнюємо саме хости цілком, а не підрядки, інакше matroluxe.com
+    # зловив би matroluxe.com.ua.
+    want = host_of(site["id"])
+    for v in available:
+        if host_of(v) == want:
             return v
     return None
 
@@ -592,8 +619,10 @@ if __name__ == "__main__":
         if resolved is None:
             # Найчастіша причина — сервісному акаунту не дали доступ до ресурсу
             # або сайт доданий іншим написанням (домен замість URL-префікса).
-            print(f"  ✗ немає доступу. Перевірені написання: "
-                  f"{[site['id']] + list(site.get('alt_ids', []))}")
+            print(f"  ✗ немає доступу до {host_of(site['id'])}. "
+                  f"Сервісний акаунт бачить лише: {sorted({host_of(a) for a in available}) or '— нічого —'}")
+            print(f"    Додайте пошту сервісного акаунта (надрукована вище) "
+                  f"в «Користувачі та дозволи» цього ресурса, роль «Обмежений».")
             ok = False
             continue
         if resolved != site["id"]:
