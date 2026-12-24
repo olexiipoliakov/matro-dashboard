@@ -424,6 +424,26 @@
     </div>
   </div>
 
+  <div class="panel" style="margin-top:18px">
+    <div style="font-size:13px;font-weight:600;margin-bottom:4px">Відмови за категоріями</div>
+    <div style="font-size:12px;color:var(--ink-soft);margin-bottom:14px" id="cat-reject-note">
+      Угоди у стадіях «Відмова клієнта», «Помилковий» і «Рекламація» за той самий період.
+      Суми — за товарними рядками, без доставки й накладеного платежу.
+    </div>
+    <div class="kpis" id="cat-reject-kpis" style="margin-bottom:20px"></div>
+    <div id="cat-reject-funnel" style="margin-bottom:20px"></div>
+    <div class="cols2">
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px">За стадією відмови</div>
+        <div id="cat-reject-stages"></div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px;color:var(--mid)">Що саме не купили</div>
+        <div id="cat-reject-top"></div>
+      </div>
+    </div>
+  </div>
+
   <footer>Данные из <code>bitrix_data.json</code> · Bitrix24 REST API</footer>
 </div>
 </div>
@@ -788,6 +808,9 @@ function applyFilter(){
   renderFreshness();
   render(deals, leads, extra);
   renderCategoryTurnover(dealCats);
+  renderCategoryRejects(
+    (RAW.deal_rejects||[]).filter(d=>(!curFrom||d.date>=curFrom)&&(!curTo||d.date<=curTo)),
+    dealCats);
 }
 
 // Стадії, які за методикою прибираються ЦІЛОЮ угодою, а не окремим рядком:
@@ -1643,6 +1666,123 @@ function renderCategoryTurnover(rows){
       <span class="fl-tag">${f.label}</span>
     </div>`).join('');
   }
+}
+
+// Відмови за категоріями.
+//
+// Головна пастка цього блоку — у відмовленої угоди часто немає товарних
+// рядків узагалі: менеджер закрив її раніше, ніж завів товар. За квартал
+// таких більшість. Тому тут два різних числа, і плутати їх не можна:
+//   · «втрачено» — сума товарних рядків, тільки по тих угодах, де вони є.
+//     Саме це число розкладається по категоріях;
+//   · сума з картки угоди (OPPORTUNITY) — єдине, що відомо про решту.
+//     Вона валова (з доставкою), тож у категорії не йде й показана окремо.
+// Назви стадій приходять з Bitrix російською. У самих даних лишаємо як є
+// (щоб збігалось із порталом), а на сторінці показуємо українською.
+const REJECT_STAGE_LABELS = {
+  'отказ клиента':'Відмова клієнта', 'ошибочный':'Помилковий', 'рекламация':'Рекламація',
+};
+
+function renderCategoryRejects(rows, okRows){
+  const kpis=document.getElementById('cat-reject-kpis');
+  const funnel=document.getElementById('cat-reject-funnel');
+  const stagesEl=document.getElementById('cat-reject-stages');
+  const topEl=document.getElementById('cat-reject-top');
+  if(!kpis) return;
+
+  if(!rows.length){
+    const old = !(RAW && RAW.deal_rejects);
+    kpis.innerHTML='';
+    funnel.innerHTML=`<div class="empty-note">${old
+      ? 'Відмови ще не зібрані — потрібен новий запуск збирача.'
+      : 'Відмов за цей період немає.'}</div>`;
+    stagesEl.innerHTML=''; topEl.innerHTML='';
+    return;
+  }
+
+  const catSums={mattresses:0,soft_furniture:0,accessories:0,
+                 wardrobes:0,case_furniture:0,unrecognized:0};
+  const byStage={}; const byProduct={};
+  let lost=0, blindCount=0, blindSum=0;
+
+  rows.forEach(r=>{
+    const t=r.turnover||0;
+    lost+=t;
+    if(t<=0){ blindCount++; blindSum+=r.amount||0; }
+    catSums.accessories += r.accessories||0;
+    catSums.unrecognized += r.unrecognized||0;
+    Object.keys(r.categories||{}).forEach(k=>{
+      if(k in catSums) catSums[k]+=r.categories[k]||0;
+    });
+    const st=REJECT_STAGE_LABELS[(r.reject_stage||'').toLowerCase()]
+             || r.reject_stage || '(стадія не вказана)';
+    if(!byStage[st]) byStage[st]={name:st,count:0,sum:0};
+    byStage[st].count++; byStage[st].sum+=t;
+    (r.products||[]).forEach(p=>{
+      const name=p[0]; if(!name) return;
+      if(!byProduct[name]) byProduct[name]={name:name,qty:0,sum:0};
+      byProduct[name].qty+=p[1]||0; byProduct[name].sum+=p[2]||0;
+    });
+  });
+
+  // Потенціал = продано + втрачено. Саме з ним має сенс порівнювати відмову:
+  // 200 тис. втрат по корпусу й по матрацах — зовсім різні новини.
+  const soldByCat={mattresses:0,soft_furniture:0,accessories:0,
+                   wardrobes:0,case_furniture:0,unrecognized:0};
+  let sold=0;
+  (okRows||[]).forEach(r=>{
+    sold+=r.turnover||0;
+    soldByCat.accessories += r.accessories||0;
+    soldByCat.unrecognized += r.unrecognized||0;
+    Object.keys(r.categories||{}).forEach(k=>{
+      if(k in soldByCat) soldByCat[k]+=r.categories[k]||0;
+    });
+  });
+  const share = (sold+lost) ? lost/(sold+lost)*100 : 0;
+
+  kpis.innerHTML=`
+    <div class="kpi"><div class="lbl">Відмовлених угод</div><div class="val">${fmt(rows.length)}</div></div>
+    <div class="kpi"><div class="lbl">Втрачено (товар)</div><div class="val">${fmt(lost)} грн</div>
+      <div class="sub">по ${fmt(rows.length-blindCount)} угодах з товарними рядками</div></div>
+    <div class="kpi"><div class="lbl">Частка від потенціалу</div><div class="val">${share.toFixed(1)}%</div>
+      <div class="sub">втрачено / (продано + втрачено)</div></div>`;
+
+  const note=document.getElementById('cat-reject-note');
+  if(note && blindCount){
+    note.innerHTML = note.innerHTML.split('<br>')[0]
+      + `<br><b>${fmt(blindCount)}</b> з ${fmt(rows.length)} відмовлених угод закриті без товарних рядків `
+      + `(${fmt(blindSum)} грн за карткою, з доставкою) — що саме в них було, Bitrix не знає, `
+      + `тому в розкладку по категоріях вони не входять.`;
+  }
+
+  // Нульові категорії ховаємо: у відмовах їх завжди половина списку, і вони
+  // тільки відтягують погляд від тих трьох, де справді є втрати.
+  const maxCat=Math.max(1,...Object.values(catSums));
+  const shown=Object.keys(catSums).filter(k=>catSums[k]>0).sort((a,b)=>catSums[b]-catSums[a]);
+  funnel.innerHTML = (shown.length?shown:[]).map(k=>{
+    const v=catSums[k], w=Math.max(2,v/maxCat*100);
+    const pot=soldByCat[k]+v;
+    const pct=pot?` · ${(v/pot*100).toFixed(1)}% категорії`:'';
+    return `<div class="funnel-row">
+      <div class="funnel-name" style="color:${CAT_TURNOVER_COLORS[k]}">${CAT_TURNOVER_LABELS[k]}</div>
+      <div class="funnel-track"><div class="funnel-fill" style="width:${w}%;background:${CAT_TURNOVER_COLORS[k]}"></div></div>
+      <div class="funnel-nums"><b>${fmt(v)}</b> грн<span style="color:var(--ink-soft)">${pct}</span></div>
+    </div>`;
+  }).join('') || '<div class="empty-note">У відмовлених угодах цього періоду немає жодного товарного рядка.</div>';
+
+  const stageRows=Object.values(byStage).sort((a,b)=>b.count-a.count);
+  const maxSt=Math.max(1,...stageRows.map(x=>x.count));
+  stagesEl.innerHTML = stageRows.map(x=>`<div class="bd-row">
+    <div class="bd-name" title="${x.name}">${x.name}</div>
+    <div class="bd-track"><div class="bd-fill" style="width:${Math.max(2,x.count/maxSt*100)}%"></div></div>
+    <div class="bd-count">${fmt(x.count)}</div></div>`).join('')
+    || '<div class="empty-note">Немає даних.</div>';
+
+  const topRows=Object.values(byProduct).sort((a,b)=>b.sum-a.sum).slice(0,8);
+  topEl.innerHTML = topRows.map(x=>`<div class="flag-item">
+    <span class="fl-name">${x.name}</span>
+    <span class="fl-tag">${fmt(x.sum)} грн · ${fmt(x.qty)} шт</span>
+  </div>`).join('') || '<div class="empty-note">Товарних рядків у відмовах немає.</div>';
 }
 
 load();

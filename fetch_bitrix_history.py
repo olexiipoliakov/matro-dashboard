@@ -167,8 +167,30 @@ def deal_turnover(rows):
     return total
 
 
+CAT_KEYS = ("mattresses", "soft_furniture", "wardrobes", "case_furniture",
+            "accessories", "unrecognized")
+
+
+def deal_category_sums(rows):
+    """Та сама розкладка по категоріях, що в build_deal_categories, але
+    зведена до одного словника. Потрібна для відмов: у місячному архіві
+    зберігати кожну відмовлену угоду окремо немає сенсу, а знати, у якій
+    категорії місяць просів, — є."""
+    out = {k: 0.0 for k in CAT_KEYS}
+    for r in rows or []:
+        name = r.get("PRODUCT_NAME", "") or ""
+        price = float(r.get("PRICE_BRUTTO") or r.get("PRICE") or 0)
+        qty = float(r.get("QUANTITY") or 0)
+        amount = price * qty
+        if not name.strip() or fb.is_service_line(name):
+            continue
+        cat = fb.classify_product_category(name)
+        out[cat if cat in out else "unrecognized"] += amount
+    return out
+
+
 def aggregate_month(start, end, stage_names, with_products=True):
-    """Підсумки одного місяця: {(дата, менеджер): лічильники}."""
+    """Підсумки одного місяця: ({(дата, менеджер): лічильники}, відмови)."""
     cells = {}
 
     def cell(d, mid):
@@ -181,19 +203,26 @@ def aggregate_month(start, end, stage_names, with_products=True):
     deals = fetch_range("crm.deal.list", HIST_DEAL_FIELDS, start, end)
 
     # Товарні рядки — одним заходом на весь місяць, пачками по 25 угод.
-    # Відхилені не питаємо: у них товарів немає за означенням, а запит
-    # коштує стільки ж, скільки по живій угоді.
+    # Відмовлені питаємо теж: раніше їх свідомо пропускали («товарів там
+    # немає за означенням»), і це виявилось неправдою — приблизно в
+    # третини відмов товари заведені. Без них на питання «чого саме в нас
+    # не купили» відповіді не було взагалі.
     turn = {}
+    prod_rows = {}
     if with_products and deals:
-        keep_ids = [d.get("ID") for d in deals
-                    if stage_names.get(d.get("STAGE_ID", ""), {})
-                       .get("name", "").strip().lower() not in fb.EXCLUDED_STAGE_NAMES]
-        if len(keep_ids) > PRODUCT_MONTH_CAP:
-            print(f"      товари пропущено: {len(keep_ids)} угод у місяці "
+        all_ids = [d.get("ID") for d in deals]
+        if len(all_ids) > PRODUCT_MONTH_CAP:
+            print(f"      товари пропущено: {len(all_ids)} угод у місяці "
                   f"(поріг {PRODUCT_MONTH_CAP}) — лишається тільки валова сума")
         else:
-            by_id = fb.fetch_deal_products(keep_ids)
-            turn = {did: deal_turnover(rows) for did, rows in by_id.items()}
+            prod_rows = fb.fetch_deal_products(all_ids)
+            turn = {did: deal_turnover(rows) for did, rows in prod_rows.items()}
+
+    # Відмови місяця — одним зведенням, без деталізації по днях і
+    # менеджерах: інакше архів за два роки роздувся б удвічі заради
+    # розділу, який читають згори вниз раз на місяць.
+    rejects = {"deals": 0, "amount": 0.0, "goods": 0.0, "no_rows": 0,
+               "categories": {k: 0.0 for k in CAT_KEYS}, "stages": {}}
 
     for d in deals:
         day = fb.to_date(d.get("DATE_CREATE"))
@@ -208,6 +237,17 @@ def aggregate_month(start, end, stage_names, with_products=True):
         if name in fb.EXCLUDED_STAGE_NAMES:
             c["deals_lost"] += 1
             c["sum_lost"] += amount
+            rejects["deals"] += 1
+            rejects["amount"] += amount
+            rows_d = prod_rows.get(d.get("ID")) or []
+            if rows_d:
+                rejects["goods"] += deal_turnover(rows_d)
+                for k, v in deal_category_sums(rows_d).items():
+                    rejects["categories"][k] += v
+            else:
+                rejects["no_rows"] += 1
+            st = stage_names.get(d.get("STAGE_ID", ""), {}).get("name", "").strip()
+            rejects["stages"][st] = rejects["stages"].get(st, 0) + 1
         else:
             c["deals"] += 1
             c["sum"] += amount
@@ -227,7 +267,10 @@ def aggregate_month(start, end, stage_names, with_products=True):
         if str(l.get("STATUS_SEMANTIC_ID") or "").upper() == "F":
             c["leads_lost"] += 1
 
-    return cells
+    rejects["goods"] = round(rejects["goods"], 2)
+    rejects["amount"] = round(rejects["amount"], 2)
+    rejects["categories"] = {k: round(v, 2) for k, v in rejects["categories"].items()}
+    return cells, rejects
 
 
 def main():
@@ -257,6 +300,7 @@ def main():
     # вона має знати, де число — це товар, а де ще стара валова сума, і
     # сказати про це, а не змішувати мовчки.
     goods_months = set(data.get("goods_months") or [])
+    rejects_by_month = dict(data.get("rejects_by_month") or {})
     rows = {f'{r["date"]}|{r["manager_id"]}': r for r in (data.get("rows") or [])}
 
     stage_names = fb.fetch_deal_stages()
@@ -298,8 +342,8 @@ def main():
     started = datetime.now()
     for i, (label, start, end, full) in enumerate(todo, 1):
         try:
-            cells = aggregate_month(start, end, stage_names,
-                                    with_products=not no_products)
+            cells, month_rejects = aggregate_month(start, end, stage_names,
+                                                   with_products=not no_products)
         except Exception as e:
             # Обірвався один місяць — не втрачаємо решту: що зібрали, те
             # зберігаємо, а місяць лишається «не зробленим» і дозбереться
@@ -313,6 +357,7 @@ def main():
             del rows[k]
         for (day, mid), c in cells.items():
             rows[f"{day}|{mid}"] = dict(c, date=day, manager_id=mid)
+        rejects_by_month[label] = month_rejects
         # Тільки повний місяць вважаємо зробленим. Поточний (і будь-який
         # обрізаний) лишається в черзі й перезбереться наступного разу —
         # інакше він застрягне напівпорожнім назавжди.
@@ -330,14 +375,14 @@ def main():
 
         # Зберігаємо після кожного місяця: збір усієї історії може тривати
         # десятки хвилин, і впасти на середині — нормальна подія.
-        save(data, rows, months_done, goods_months, users, first, last)
+        save(data, rows, months_done, goods_months, users, first, last, rejects_by_month)
 
     sec = (datetime.now() - started).total_seconds()
     print(f"✓ готово за {sec / 60:.1f} хв · рядків у архіві: {len(rows)} · "
           f"файл {OUT.stat().st_size / 1024:.0f} КБ")
 
 
-def save(data, rows, months_done, goods_months, users, first, last):
+def save(data, rows, months_done, goods_months, users, first, last, rejects_by_month=None):
     out = {
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "from": str(first),
@@ -355,6 +400,11 @@ def save(data, rows, months_done, goods_months, users, first, last):
         "users": users,
         "months_done": sorted(months_done),
         "goods_months": sorted(goods_months),
+        # Відмови по місяцях: скільки угод і грошей не відбулось і в яких
+        # категоріях. goods — за товарними рядками (те саме, що «оборот»),
+        # amount — валова сума з картки, по всіх відмовах разом; no_rows —
+        # скільки з них закрили, так і не завівши товар.
+        "rejects_by_month": rejects_by_month or {},
         "rows": sorted(rows.values(), key=lambda r: (r["date"], r["manager_id"])),
     }
     tmp = OUT.with_name(OUT.name + ".tmp")

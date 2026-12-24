@@ -423,16 +423,22 @@ def fetch_deal_products(deal_ids, chunk_size=25):
             out[did] = result.get(f"d{j}", []) or []
     return out
 
-def build_deal_categories(deals_raw, product_rows_by_id, stage_names):
+def build_deal_categories(deals_raw, product_rows_by_id, stage_names, rejected_only=False):
     """Крок 1-8 методики: для кожної угоди (крім LOSE/Ошибочный) рахує оборот
     по категоріях з її товарних рядків. Повертає сирий список по угодах —
     так само, як deals/leads — щоб bitrix.html міг перезрізати по будь-якому
-    періоду на клієнті, а не тільки по тому, що зафіксовано на момент генерації."""
+    періоду на клієнті, а не тільки по тому, що зафіксовано на момент генерації.
+
+    rejected_only=True рахує рівно навпаки — ТІЛЬКИ відмовлені угоди, і
+    результат іде в окремий розділ deal_rejects. Окремий розділ, а не прапорець
+    усередині deal_categories, бо цей список читають шість файлів (головна,
+    kpi-trend, smm-crm, shop-table, shop, bitrix) і скрізь підсумовують без
+    жодних перевірок: варто домішати туди відмови — і оборот усюди підскочить."""
     out = []
     for d in deals_raw:
         stage_id = d.get("STAGE_ID", "")
         stage_name = stage_names.get(stage_id, {}).get("name", "").strip().lower()
-        if stage_name in EXCLUDED_STAGE_NAMES:
+        if (stage_name in EXCLUDED_STAGE_NAMES) != rejected_only:
             continue  # крок 1
 
         deal_id = d.get("ID")
@@ -484,7 +490,7 @@ def build_deal_categories(deals_raw, product_rows_by_id, stage_names):
             else:
                 unrecognized += amount
 
-        out.append({
+        rec = {
             "deal_id": deal_id,
             "date": to_date(d.get("DATE_CREATE")),
             "source_id": d.get("SOURCE_ID", ""),
@@ -499,7 +505,16 @@ def build_deal_categories(deals_raw, product_rows_by_id, stage_names):
             "products": [[k, round(v[0], 2), round(v[1], 2)]
                          for k, v in sorted(prods.items(), key=lambda kv: -kv[1][1])],
             "flags": flags,
-        })
+        }
+        if rejected_only:
+            # Поля причини відмови в угоди немає — на відміну від ліда. Тому
+            # розрізняємо відмови рівно так, як їх розрізняє сам Bitrix:
+            # назвою стадії (відмова клієнта / помилковий / рекламація).
+            rec["reject_stage"] = stage_names.get(stage_id, {}).get("name", "").strip()
+            # Сума угоди з картки — коли товарних рядків у відмовленій угоді
+            # немає зовсім (а таких більшість), це єдине число про її розмір.
+            rec["amount"] = round(float(d.get("OPPORTUNITY") or 0), 2)
+        out.append(rec)
     return out
 
 # ── Ліди (Leads) ──────────────────────────────────────────────────────────
@@ -748,7 +763,7 @@ for _i, _a in enumerate(sys.argv):
 
 # Що склеюємо по датах. Решта розділів (довідники, прострочені задачі)
 # збирається цілком — вони дешеві й не мають дат.
-MERGE_BY_DATE = ("deals", "leads", "deal_categories")
+MERGE_BY_DATE = ("deals", "leads", "deal_categories", "deal_rejects")
 
 
 def merge_window(result, prev, window_start):
@@ -931,13 +946,19 @@ if __name__ == "__main__":
                      for d in (prev_data.get("deals") or [])}
 
     try:
-        eligible_ids = [d.get("ID") for d in deals
-                        if stage_names.get(d.get("STAGE_ID", ""), {}).get("name", "").strip().lower() not in EXCLUDED_STAGE_NAMES]
+        # Товари тягнемо і для відмовлених угод теж. Раніше їх пропускали, і
+        # через це на питання «що саме в нас не купили» відповіді не було
+        # взагалі: у відмовленої угоди лишалась тільки сума. Ціна питання —
+        # приблизно кожна десята угода, тобто один зайвий batch на 25 угод.
+        eligible_ids = [d.get("ID") for d in deals]
         print(f"  → Товарні позиції угод ({len(eligible_ids)} угод, категоризація за методикою)")
         product_rows = fetch_deal_products(eligible_ids)
         deal_categories = build_deal_categories(deals, product_rows, stage_names)
+        deal_rejects = build_deal_categories(deals, product_rows, stage_names, rejected_only=True)
         result["deal_categories"] = deal_categories
-        print(f"     категоризовано: {len(deal_categories)} угод")
+        result["deal_rejects"] = deal_rejects
+        print(f"     категоризовано: {len(deal_categories)} угод, "
+              f"відмовлених: {len(deal_rejects)}")
 
         # Причепляємо людське резюме товару до вже готового result["deals"] —
         # потрібно для списку "Угоди" в деталях менеджера на bitrix.html.
@@ -974,6 +995,7 @@ if __name__ == "__main__":
         # дані застарілі — помилка їде в сам файл і видно її на сторінці.
         print(f"  ⚠ не вдалося категоризувати товарообіг: {e}")
         result["deal_categories"] = prev_data.get("deal_categories") or []
+        result["deal_rejects"] = prev_data.get("deal_rejects") or []
         result["deal_categories_error"] = str(e)
         kept = 0
         for d in result.get("deals", []):
@@ -1006,6 +1028,12 @@ if __name__ == "__main__":
     # без категорій — а це нулі в обороті на всіх сторінках. Якщо угоди є,
     # а категорій нема, хоча в попередньому файлі вони були, — лишаємо
     # попередні й кажемо про це вголос. Застарілий оборот чесніший за нуль.
+    prev_rejects = prev_data.get("deal_rejects") or []
+    if result.get("deals") and not result.get("deal_rejects") and prev_rejects:
+        # За квартал відмов завжди кілька сотень, тож порожньо тут означає
+        # не «відмов не було», а «товари не приїхали».
+        result["deal_rejects"] = prev_rejects
+
     prev_cats = prev_data.get("deal_categories") or []
     if result.get("deals") and not result.get("deal_categories") and prev_cats:
         result["deal_categories"] = prev_cats
