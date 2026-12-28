@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-27 12:34",
+ "generated_at": "2026-12-28 14:18",
  "source": "Rozetka Seller API",
- "period_from": "2025-11-22",
- "period_to": "2026-12-27",
+ "period_from": "2025-11-23",
+ "period_to": "2026-12-28",
  "currency": "грн",
  "cabinets": [
   {
@@ -19,25 +19,13 @@
    "key": "c2",
    "name": "Полгородник",
    "ok": true,
-   "error": "гортання не працює — у даних лише перша сторінка (8 замовлень)",
+   "error": "гортання не працює — у даних лише перша сторінка (7 замовлень)",
    "orders": [
-    {
-     "id": "917049296",
-     "date": "2026-12-25",
-     "status": "",
-     "status_id": "26",
-     "group": "work",
-     "amount": 4416.0,
-     "reason": "",
-     "shipped": "",
-     "lead_days": null,
-     "items": []
-    },
     {
      "id": "916863388",
      "date": "2026-12-24",
      "status": "",
-     "status_id": "26",
+     "status_id": "4",
      "group": "work",
      "amount": 3499.0,
      "reason": "",
@@ -49,7 +37,7 @@
      "id": "916861889",
      "date": "2026-12-24",
      "status": "",
-     "status_id": "26",
+     "status_id": "2",
      "group": "work",
      "amount": 12900.0,
      "reason": "",
@@ -61,7 +49,7 @@
      "id": "916549316",
      "date": "2026-12-22",
      "status": "",
-     "status_id": "26",
+     "status_id": "2",
      "group": "work",
      "amount": 6556.0,
      "reason": "",
@@ -73,7 +61,7 @@
      "id": "916508936",
      "date": "2026-12-21",
      "status": "",
-     "status_id": "26",
+     "status_id": "2",
      "group": "work",
      "amount": 17149.0,
      "reason": "",
@@ -126,20 +114,8 @@
    "key": "c3",
    "name": "Долгополова",
    "ok": true,
-   "error": "гортання не працює — у даних лише перша сторінка (3 замовлень)",
+   "error": "гортання не працює — у даних лише перша сторінка (2 замовлень)",
    "orders": [
-    {
-     "id": "916282438",
-     "date": "2026-12-20",
-     "status": "",
-     "status_id": "26",
-     "group": "work",
-     "amount": 5917.0,
-     "reason": "",
-     "shipped": "",
-     "lead_days": null,
-     "items": []
-    },
     {
      "id": "916259491",
      "date": "2026-12-19",
