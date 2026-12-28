@@ -60,7 +60,30 @@ LIVE_DAYS = fb.DAYS_BACK
 HIST_DEAL_FIELDS = ["ID", "STAGE_ID", "OPPORTUNITY", "DATE_CREATE",
                     "ASSIGNED_BY_ID", "SOURCE_ID"]
 HIST_LEAD_FIELDS = ["ID", "STATUS_ID", "STATUS_SEMANTIC_ID", "SOURCE_ID",
-                    "DATE_CREATE", "ASSIGNED_BY_ID"]
+                    "DATE_CREATE", "ASSIGNED_BY_ID",
+                    # Назва заявки — єдине, звідки видно, про який товар
+                    # питали: категорії в ліда немає взагалі.
+                    "TITLE",
+                    fb.LEAD_REJECT_REASON_FIELD, fb.LEAD_REJECT_REASON_TEXT_FIELD]
+
+# Товарні групи за текстом заявки. Той самий спосіб, яким ми рахували корпус
+# у живому вікні, — інакше місяці архіву й останні 90 днів міряли б різне.
+LEAD_GROUPS = [
+    ("corpus",  ["шаф", "шкаф", "стіл", "стол", "тумб", "комод", "полиц",
+                 "пенал", "консол", "передпок", "прихож", "вітрин"]),
+    ("toppers", ["топер", "топпер", "topper"]),
+    ("mattresses", ["матрас", "матрац", "matras"]),
+    ("sofas",   ["диван"]),
+    ("beds",    ["ліжк", "кроват", "krovat"]),
+]
+
+
+def lead_group(title):
+    t = (title or "").lower()
+    for name, keys in LEAD_GROUPS:
+        if any(k in t for k in keys):
+            return name
+    return "other"
 
 
 def months_between(first, last):
@@ -292,10 +315,30 @@ def aggregate_month(start, end, stage_names, with_products=True):
                 else:
                     sales["other_basket_sum"] += basket
 
+    # Причини забракування лідів по товарних групах. У живому вікні вони є
+    # лише за 90 днів і щодня безповоротно випадають із нього — тут вони
+    # лишаються назавжди.
+    lead_stats = {g: {"leads": 0, "converted": 0, "junk": 0, "reasons": {}}
+                  for g, _ in LEAD_GROUPS}
+    lead_stats["other"] = {"leads": 0, "converted": 0, "junk": 0, "reasons": {}}
+
     for l in fetch_range("crm.lead.list", HIST_LEAD_FIELDS, start, end):
         day = fb.to_date(l.get("DATE_CREATE"))
         if not day:
             continue
+
+        g = lead_stats[lead_group(l.get("TITLE"))]
+        g["leads"] += 1
+        if str(l.get("STATUS_ID") or "") == "CONVERTED":
+            g["converted"] += 1
+        if str(l.get("STATUS_SEMANTIC_ID") or "").upper() == "F":
+            g["junk"] += 1
+            rid = fb._one(l.get(fb.LEAD_REJECT_REASON_FIELD))
+            # Коли списком не скористались, лишається старе текстове поле.
+            key = str(rid) if rid else (fb._one(l.get(fb.LEAD_REJECT_REASON_TEXT_FIELD))
+                                        or "(не вказано)")
+            g["reasons"][key] = g["reasons"].get(key, 0) + 1
+
         c = cell(day, str(l.get("ASSIGNED_BY_ID") or ""))
         c["leads"] += 1
         # Забракований лід — той, у якого Bitrix сам позначив статус як
@@ -312,7 +355,7 @@ def aggregate_month(start, end, stage_names, with_products=True):
     for key in ("turnover", "corp_turnover", "corp_basket_sum", "other_basket_sum"):
         sales[key] = round(sales[key], 2)
     sales["categories"] = {k: round(v, 2) for k, v in sales["categories"].items()}
-    return cells, rejects, sales
+    return cells, rejects, sales, lead_stats
 
 
 def main():
@@ -344,9 +387,14 @@ def main():
     goods_months = set(data.get("goods_months") or [])
     rejects_by_month = dict(data.get("rejects_by_month") or {})
     sales_by_month = dict(data.get("sales_by_month") or {})
+    leads_by_month = dict(data.get("leads_by_month") or {})
     rows = {f'{r["date"]}|{r["manager_id"]}': r for r in (data.get("rows") or [])}
 
     stage_names = fb.fetch_deal_stages()
+    # Довідник причин забракування тягнемо один раз на весь прогін: він
+    # однаковий для всіх місяців, а в самих місяцях зберігаються лише id.
+    reject_reasons = fb.fetch_reject_reasons()
+    print(f"  причин забракування у довіднику: {len(reject_reasons)}")
     users = fb.fetch_users()
 
     # Збираємо до вчора, а не до початку живого вікна.
@@ -385,7 +433,7 @@ def main():
     started = datetime.now()
     for i, (label, start, end, full) in enumerate(todo, 1):
         try:
-            cells, month_rejects, month_sales = aggregate_month(
+            cells, month_rejects, month_sales, month_leads = aggregate_month(
                 start, end, stage_names, with_products=not no_products)
         except Exception as e:
             # Обірвався один місяць — не втрачаємо решту: що зібрали, те
@@ -402,6 +450,7 @@ def main():
             rows[f"{day}|{mid}"] = dict(c, date=day, manager_id=mid)
         rejects_by_month[label] = month_rejects
         sales_by_month[label] = month_sales
+        leads_by_month[label] = month_leads
         # Тільки повний місяць вважаємо зробленим. Поточний (і будь-який
         # обрізаний) лишається в черзі й перезбереться наступного разу —
         # інакше він застрягне напівпорожнім назавжди.
@@ -420,7 +469,7 @@ def main():
         # Зберігаємо після кожного місяця: збір усієї історії може тривати
         # десятки хвилин, і впасти на середині — нормальна подія.
         save(data, rows, months_done, goods_months, users, first, last,
-             rejects_by_month, sales_by_month)
+             rejects_by_month, sales_by_month, leads_by_month, reject_reasons)
 
     sec = (datetime.now() - started).total_seconds()
     print(f"✓ готово за {sec / 60:.1f} хв · рядків у архіві: {len(rows)} · "
@@ -428,7 +477,8 @@ def main():
 
 
 def save(data, rows, months_done, goods_months, users, first, last,
-         rejects_by_month=None, sales_by_month=None):
+         rejects_by_month=None, sales_by_month=None, leads_by_month=None,
+         reject_reasons=None):
     out = {
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "from": str(first),
@@ -455,6 +505,10 @@ def save(data, rows, months_done, goods_months, users, first, last,
         # тримає товарні рядки лише 90 днів, тож усе, що далі назад, —
         # тільки звідси.
         "sales_by_month": sales_by_month or {},
+        # Ліди по товарних групах і причини забракування. reject_reasons —
+        # довідник «id варіанта → текст», інакше в місяцях лежали б самі id.
+        "leads_by_month": leads_by_month or {},
+        "reject_reasons": reject_reasons or {},
         "rows": sorted(rows.values(), key=lambda r: (r["date"], r["manager_id"])),
     }
     tmp = OUT.with_name(OUT.name + ".tmp")
