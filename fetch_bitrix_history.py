@@ -95,6 +95,31 @@ CAT_TO_GROUP = [("case_furniture", "corpus"), ("wardrobes", "corpus"),
                 ("accessories", "accessories")]
 
 
+# Склад даних, який уміє рахувати нинішній збирач. Місяць, де бракує
+# будь-чого з цього, порахований старою версією і перебирається сам.
+EXPECTED_GROUPS = {g for g, _ in LEAD_GROUPS} | {"other"}
+
+# Скільки застарілих місяців брати за один прогін. Без обмеження перший же
+# нічний запуск після зміни збирача поліз би перебирати два роки — це
+# години і ризик впертись у таймаут. Кілька прогонів вилікують архів самі.
+STALE_PER_RUN = 6
+
+
+def is_stale(label, data):
+    """Чи рахувався місяць застарілою версією збирача."""
+    sales = (data.get("sales_by_month") or {}).get(label)
+    if not sales or "corp_baskets" not in sales:
+        return True
+    if label not in (data.get("rejects_by_month") or {}):
+        return True
+    if label not in (data.get("rejected_items_by_month") or {}):
+        return True
+    leads = (data.get("leads_by_month") or {}).get(label)
+    if not leads or set(leads) != EXPECTED_GROUPS:
+        return True
+    return False
+
+
 def lead_group_of(lead, lead_cats):
     """Група ліда: спершу за вкладкою «Товари», і лише якщо її не заповнили —
     за текстом заголовка. Заголовок лишається запасним шляхом, бо товари
@@ -350,6 +375,7 @@ def aggregate_month(start, end, stage_names, with_products=True):
     # джерело категорії не годиться: у переважної більшості лідів там
     # просто імʼя клієнта.
     lead_cats = {}
+    lead_names = {}
     if with_products and month_leads:
         if len(month_leads) > PRODUCT_MONTH_CAP:
             print(f"      товари лідів пропущено: {len(month_leads)} лідів "
@@ -359,15 +385,24 @@ def aggregate_month(start, end, stage_names, with_products=True):
                 rows = fb.fetch_deal_products([l.get("ID") for l in month_leads],
                                               method="crm.lead.productrows.get")
                 lead_cats = {lid: fb.product_rows_categories(r) for lid, r in rows.items()}
+                lead_names = {lid: fb.summarize_deal_products(r) for lid, r in rows.items()}
             except Exception as e:
                 print(f"      ⚠ товари лідів не прийшли ({e}) — категорія за заголовком")
+
+    # Назви товарів у забракованих заявках. Лічильника причин мало: питання
+    # «чого саме не було на складі» виникає щоразу, а відповідь досі жила
+    # тільки в 90-денному вікні й щодня з нього випадала. Зберігаємо лише
+    # по товарних групах — 10 тисяч лідів «без товару» це сміття, і воно
+    # роздуло б файл удвічі ні за чим.
+    rejected_items = []
 
     for l in month_leads:
         day = fb.to_date(l.get("DATE_CREATE"))
         if not day:
             continue
 
-        g = lead_stats[lead_group_of(l, lead_cats)]
+        grp = lead_group_of(l, lead_cats)
+        g = lead_stats[grp]
         g["leads"] += 1
         if str(l.get("STATUS_ID") or "") == "CONVERTED":
             g["converted"] += 1
@@ -378,6 +413,12 @@ def aggregate_month(start, end, stage_names, with_products=True):
             key = str(rid) if rid else (fb._one(l.get(fb.LEAD_REJECT_REASON_TEXT_FIELD))
                                         or "(не вказано)")
             g["reasons"][key] = g["reasons"].get(key, 0) + 1
+            if grp != "other":
+                # Назва з картки, а якщо товари не заведені — заголовок
+                # заявки: менеджери часто пишуть товар саме туди.
+                name = (lead_names.get(l.get("ID")) or "").strip() \
+                       or (l.get("TITLE") or "").strip()
+                rejected_items.append([day, grp, key, name[:70]])
 
         c = cell(day, str(l.get("ASSIGNED_BY_ID") or ""))
         c["leads"] += 1
@@ -395,7 +436,7 @@ def aggregate_month(start, end, stage_names, with_products=True):
     for key in ("turnover", "corp_turnover", "corp_basket_sum", "other_basket_sum"):
         sales[key] = round(sales[key], 2)
     sales["categories"] = {k: round(v, 2) for k, v in sales["categories"].items()}
-    return cells, rejects, sales, lead_stats
+    return cells, rejects, sales, lead_stats, rejected_items
 
 
 def main():
@@ -428,6 +469,7 @@ def main():
     rejects_by_month = dict(data.get("rejects_by_month") or {})
     sales_by_month = dict(data.get("sales_by_month") or {})
     leads_by_month = dict(data.get("leads_by_month") or {})
+    rejected_items_by_month = dict(data.get("rejected_items_by_month") or {})
     rows = {f'{r["date"]}|{r["manager_id"]}': r for r in (data.get("rows") or [])}
 
     stage_names = fb.fetch_deal_stages()
@@ -462,6 +504,15 @@ def main():
         # яких насправді немає, лишились би в архіві назавжди. Два місяці
         # перебрати — це секунди, а числа перестають розходитись із живими.
         warm = {m[0] for m in todo[-RECHECK_MONTHS:]}
+        # Плюс місяці, пораховані старою версією. Коли у збирача змінюється
+        # склад даних, у файлі лишається мішанка: свіжі місяці в новій
+        # розкладці, старі в старій, і річний підсумок бреше. Раніше це
+        # лікувалось галочкою «перерахувати все», про яку треба памʼятати.
+        stale = [m[0] for m in todo if is_stale(m[0], data)]
+        if stale:
+            print(f"  застарілих місяців: {len(stale)}; беру останні "
+                  f"{min(len(stale), STALE_PER_RUN)}")
+        warm |= set(stale[-STALE_PER_RUN:])
         todo = [m for m in todo if m[0] not in months_done or m[0] in warm]
     if not todo:
         print("Нових місяців немає — архів актуальний.")
@@ -473,8 +524,9 @@ def main():
     started = datetime.now()
     for i, (label, start, end, full) in enumerate(todo, 1):
         try:
-            cells, month_rejects, month_sales, month_leads = aggregate_month(
-                start, end, stage_names, with_products=not no_products)
+            cells, month_rejects, month_sales, month_leads, month_items = \
+                aggregate_month(start, end, stage_names,
+                                with_products=not no_products)
         except Exception as e:
             # Обірвався один місяць — не втрачаємо решту: що зібрали, те
             # зберігаємо, а місяць лишається «не зробленим» і дозбереться
@@ -491,6 +543,7 @@ def main():
         rejects_by_month[label] = month_rejects
         sales_by_month[label] = month_sales
         leads_by_month[label] = month_leads
+        rejected_items_by_month[label] = month_items
         # Тільки повний місяць вважаємо зробленим. Поточний (і будь-який
         # обрізаний) лишається в черзі й перезбереться наступного разу —
         # інакше він застрягне напівпорожнім назавжди.
@@ -509,7 +562,8 @@ def main():
         # Зберігаємо після кожного місяця: збір усієї історії може тривати
         # десятки хвилин, і впасти на середині — нормальна подія.
         save(data, rows, months_done, goods_months, users, first, last,
-             rejects_by_month, sales_by_month, leads_by_month, reject_reasons)
+             rejects_by_month, sales_by_month, leads_by_month, reject_reasons,
+             rejected_items_by_month)
 
     sec = (datetime.now() - started).total_seconds()
     print(f"✓ готово за {sec / 60:.1f} хв · рядків у архіві: {len(rows)} · "
@@ -518,7 +572,7 @@ def main():
 
 def save(data, rows, months_done, goods_months, users, first, last,
          rejects_by_month=None, sales_by_month=None, leads_by_month=None,
-         reject_reasons=None):
+         reject_reasons=None, rejected_items_by_month=None):
     out = {
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "from": str(first),
@@ -549,6 +603,9 @@ def save(data, rows, months_done, goods_months, users, first, last,
         # довідник «id варіанта → текст», інакше в місяцях лежали б самі id.
         "leads_by_month": leads_by_month or {},
         "reject_reasons": reject_reasons or {},
+        # Забраковані заявки по товарних групах: [дата, група, причина, назва].
+        # Саме звідси беруться відповіді на «а чого саме не було на складі».
+        "rejected_items_by_month": rejected_items_by_month or {},
         "rows": sorted(rows.values(), key=lambda r: (r["date"], r["manager_id"])),
     }
     tmp = OUT.with_name(OUT.name + ".tmp")
