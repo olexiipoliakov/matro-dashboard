@@ -224,6 +224,19 @@ def aggregate_month(start, end, stage_names, with_products=True):
     rejects = {"deals": 0, "amount": 0.0, "goods": 0.0, "no_rows": 0,
                "categories": {k: 0.0 for k in CAT_KEYS}, "stages": {}}
 
+    # Продажі місяця в розрізі категорій і складу кошика. Живий зріз
+    # (bitrix_data.json) тримає товарні рядки лише за 90 днів, тож без цього
+    # на питання «а за весь рік?» відповіді немає взагалі. Зберігаємо
+    # зведення, а не кожну угоду: рядок на місяць замість тисячі.
+    sales = {"deals": 0, "turnover": 0.0, "with_rows": 0,
+             "categories": {k: 0.0 for k in CAT_KEYS},
+             "cat_deals": {k: 0 for k in CAT_KEYS},
+             # Кошики з корпусом: скільки їх, скільки з них «чисті» (крім
+             # корпусу нічого немає) і з чим саме корпус поєднують.
+             "corp_baskets": 0, "corp_pure": 0, "corp_turnover": 0.0,
+             "corp_basket_sum": 0.0, "other_basket_sum": 0.0,
+             "corp_with": {k: 0 for k in CAT_KEYS}}
+
     for d in deals:
         day = fb.to_date(d.get("DATE_CREATE"))
         if not day:
@@ -253,6 +266,32 @@ def aggregate_month(start, end, stage_names, with_products=True):
             c["sum"] += amount
             c["turnover"] += turn.get(d.get("ID"), 0.0)
 
+            sales["deals"] += 1
+            rows_d = prod_rows.get(d.get("ID")) or []
+            if rows_d:
+                cs = deal_category_sums(rows_d)
+                basket = sum(cs.values())
+                sales["with_rows"] += 1
+                sales["turnover"] += basket
+                for k, v in cs.items():
+                    sales["categories"][k] += v
+                    if v > 0:
+                        sales["cat_deals"][k] += 1
+                corp = cs["wardrobes"] + cs["case_furniture"]
+                if corp > 0:
+                    sales["corp_baskets"] += 1
+                    sales["corp_turnover"] += corp
+                    sales["corp_basket_sum"] += basket
+                    # «Чистий» — у кошику немає нічого, крім корпусу й шаф.
+                    if abs(basket - corp) < 0.01:
+                        sales["corp_pure"] += 1
+                    else:
+                        for k, v in cs.items():
+                            if v > 0 and k not in ("wardrobes", "case_furniture"):
+                                sales["corp_with"][k] += 1
+                else:
+                    sales["other_basket_sum"] += basket
+
     for l in fetch_range("crm.lead.list", HIST_LEAD_FIELDS, start, end):
         day = fb.to_date(l.get("DATE_CREATE"))
         if not day:
@@ -270,7 +309,10 @@ def aggregate_month(start, end, stage_names, with_products=True):
     rejects["goods"] = round(rejects["goods"], 2)
     rejects["amount"] = round(rejects["amount"], 2)
     rejects["categories"] = {k: round(v, 2) for k, v in rejects["categories"].items()}
-    return cells, rejects
+    for key in ("turnover", "corp_turnover", "corp_basket_sum", "other_basket_sum"):
+        sales[key] = round(sales[key], 2)
+    sales["categories"] = {k: round(v, 2) for k, v in sales["categories"].items()}
+    return cells, rejects, sales
 
 
 def main():
@@ -301,6 +343,7 @@ def main():
     # сказати про це, а не змішувати мовчки.
     goods_months = set(data.get("goods_months") or [])
     rejects_by_month = dict(data.get("rejects_by_month") or {})
+    sales_by_month = dict(data.get("sales_by_month") or {})
     rows = {f'{r["date"]}|{r["manager_id"]}': r for r in (data.get("rows") or [])}
 
     stage_names = fb.fetch_deal_stages()
@@ -342,8 +385,8 @@ def main():
     started = datetime.now()
     for i, (label, start, end, full) in enumerate(todo, 1):
         try:
-            cells, month_rejects = aggregate_month(start, end, stage_names,
-                                                   with_products=not no_products)
+            cells, month_rejects, month_sales = aggregate_month(
+                start, end, stage_names, with_products=not no_products)
         except Exception as e:
             # Обірвався один місяць — не втрачаємо решту: що зібрали, те
             # зберігаємо, а місяць лишається «не зробленим» і дозбереться
@@ -358,6 +401,7 @@ def main():
         for (day, mid), c in cells.items():
             rows[f"{day}|{mid}"] = dict(c, date=day, manager_id=mid)
         rejects_by_month[label] = month_rejects
+        sales_by_month[label] = month_sales
         # Тільки повний місяць вважаємо зробленим. Поточний (і будь-який
         # обрізаний) лишається в черзі й перезбереться наступного разу —
         # інакше він застрягне напівпорожнім назавжди.
@@ -375,14 +419,16 @@ def main():
 
         # Зберігаємо після кожного місяця: збір усієї історії може тривати
         # десятки хвилин, і впасти на середині — нормальна подія.
-        save(data, rows, months_done, goods_months, users, first, last, rejects_by_month)
+        save(data, rows, months_done, goods_months, users, first, last,
+             rejects_by_month, sales_by_month)
 
     sec = (datetime.now() - started).total_seconds()
     print(f"✓ готово за {sec / 60:.1f} хв · рядків у архіві: {len(rows)} · "
           f"файл {OUT.stat().st_size / 1024:.0f} КБ")
 
 
-def save(data, rows, months_done, goods_months, users, first, last, rejects_by_month=None):
+def save(data, rows, months_done, goods_months, users, first, last,
+         rejects_by_month=None, sales_by_month=None):
     out = {
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "from": str(first),
@@ -405,6 +451,10 @@ def save(data, rows, months_done, goods_months, users, first, last, rejects_by_m
         # amount — валова сума з картки, по всіх відмовах разом; no_rows —
         # скільки з них закрили, так і не завівши товар.
         "rejects_by_month": rejects_by_month or {},
+        # Продажі по місяцях у розрізі категорій і складу кошика. Живий зріз
+        # тримає товарні рядки лише 90 днів, тож усе, що далі назад, —
+        # тільки звідси.
+        "sales_by_month": sales_by_month or {},
         "rows": sorted(rows.values(), key=lambda r: (r["date"], r["manager_id"])),
     }
     tmp = OUT.with_name(OUT.name + ".tmp")
