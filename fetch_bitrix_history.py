@@ -66,15 +66,16 @@ HIST_LEAD_FIELDS = ["ID", "STATUS_ID", "STATUS_SEMANTIC_ID", "SOURCE_ID",
                     "TITLE",
                     fb.LEAD_REJECT_REASON_FIELD, fb.LEAD_REJECT_REASON_TEXT_FIELD]
 
-# Товарні групи за текстом заявки. Той самий спосіб, яким ми рахували корпус
-# у живому вікні, — інакше місяці архіву й останні 90 днів міряли б різне.
+# Групи лідів навмисно збігаються з товарними категоріями угод, а не з
+# побутовими назвами. Інакше ліди й оборот міряли б різне: у класифікації
+# товарів ліжко — це «мʼякі меблі», а топер — «матраци», і розріз «ліжка»
+# окремою групою не зійшовся б із жодною сумою на дашборді.
 LEAD_GROUPS = [
-    ("corpus",  ["шаф", "шкаф", "стіл", "стол", "тумб", "комод", "полиц",
-                 "пенал", "консол", "передпок", "прихож", "вітрин"]),
-    ("toppers", ["топер", "топпер", "topper"]),
-    ("mattresses", ["матрас", "матрац", "matras"]),
-    ("sofas",   ["диван"]),
-    ("beds",    ["ліжк", "кроват", "krovat"]),
+    ("corpus",      ["шаф", "шкаф", "стіл", "стол", "тумб", "комод", "полиц",
+                     "пенал", "консол", "передпок", "прихож", "вітрин"]),
+    ("soft",        ["диван", "ліжк", "кроват", "krovat", "крісл", "кресл", "пуф"]),
+    ("mattresses",  ["матрас", "матрац", "matras", "топер", "топпер", "topper"]),
+    ("accessories", ["подушк", "ковдр", "одеял", "наматрац", "намотрац", "чохол", "чехол"]),
 ]
 
 
@@ -84,6 +85,27 @@ def lead_group(title):
         if any(k in t for k in keys):
             return name
     return "other"
+
+
+# Категорії товарних рядків → групи лідів. Порядок важливий: якщо в заявці
+# і шафа, і матрац, лід рахуємо корпусним — саме складна позиція визначає,
+# про що була розмова й чому вона могла зірватись.
+CAT_TO_GROUP = [("case_furniture", "corpus"), ("wardrobes", "corpus"),
+                ("soft_furniture", "soft"), ("mattresses", "mattresses"),
+                ("accessories", "accessories")]
+
+
+def lead_group_of(lead, lead_cats):
+    """Група ліда: спершу за вкладкою «Товари», і лише якщо її не заповнили —
+    за текстом заголовка. Заголовок лишається запасним шляхом, бо товари
+    проставляють не завжди, а стару історію інакше не розкласти взагалі."""
+    cats = lead_cats.get(lead.get("ID")) or []
+    for cat, group in CAT_TO_GROUP:
+        if cat in cats:
+            return group
+    if cats:
+        return "other"
+    return lead_group(lead.get("TITLE"))
 
 
 def months_between(first, last):
@@ -322,12 +344,30 @@ def aggregate_month(start, end, stage_names, with_products=True):
                   for g, _ in LEAD_GROUPS}
     lead_stats["other"] = {"leads": 0, "converted": 0, "junk": 0, "reasons": {}}
 
-    for l in fetch_range("crm.lead.list", HIST_LEAD_FIELDS, start, end):
+    month_leads = fetch_range("crm.lead.list", HIST_LEAD_FIELDS, start, end)
+
+    # Вкладка «Товари» ліда — те саме, що в живому зборі. Заголовок як
+    # джерело категорії не годиться: у переважної більшості лідів там
+    # просто імʼя клієнта.
+    lead_cats = {}
+    if with_products and month_leads:
+        if len(month_leads) > PRODUCT_MONTH_CAP:
+            print(f"      товари лідів пропущено: {len(month_leads)} лідів "
+                  f"(поріг {PRODUCT_MONTH_CAP}) — категорія лише за заголовком")
+        else:
+            try:
+                rows = fb.fetch_deal_products([l.get("ID") for l in month_leads],
+                                              method="crm.lead.productrows.get")
+                lead_cats = {lid: fb.product_rows_categories(r) for lid, r in rows.items()}
+            except Exception as e:
+                print(f"      ⚠ товари лідів не прийшли ({e}) — категорія за заголовком")
+
+    for l in month_leads:
         day = fb.to_date(l.get("DATE_CREATE"))
         if not day:
             continue
 
-        g = lead_stats[lead_group(l.get("TITLE"))]
+        g = lead_stats[lead_group_of(l, lead_cats)]
         g["leads"] += 1
         if str(l.get("STATUS_ID") or "") == "CONVERTED":
             g["converted"] += 1

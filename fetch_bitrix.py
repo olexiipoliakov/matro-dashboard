@@ -410,14 +410,18 @@ def fetch_contact_phones(contact_ids, chunk_size=25):
     return out
 
 
-def fetch_deal_products(deal_ids, chunk_size=25):
+def fetch_deal_products(deal_ids, chunk_size=25, method="crm.deal.productrows.get"):
     """Товарні рядки для списку угод, батчами по `chunk_size` (ліміт Bitrix —
-    50 команд на batch-запит, беремо з запасом). Повертає {deal_id: [rows]}."""
+    50 команд на batch-запит, беремо з запасом). Повертає {deal_id: [rows]}.
+
+    `method` дозволяє тим самим кодом забрати товари ліда
+    (crm.lead.productrows.get) — у ліда є своя вкладка «Товари», і саме вона,
+    а не текст заголовка, каже, про що була заявка."""
     out = {}
     deal_ids = list(deal_ids)
     for i in range(0, len(deal_ids), chunk_size):
         chunk = deal_ids[i:i + chunk_size]
-        cmds = {f"d{j}": f"crm.deal.productrows.get?id={did}" for j, did in enumerate(chunk)}
+        cmds = {f"d{j}": f"{method}?id={did}" for j, did in enumerate(chunk)}
         result = fetch_batch(cmds)
         for j, did in enumerate(chunk):
             out[did] = result.get(f"d{j}", []) or []
@@ -719,6 +723,22 @@ def slim_leads(leads):
         })
     return out
 
+def product_rows_categories(rows):
+    """Які товарні категорії є в наборі рядків. Та сама класифікація, що й
+    в build_deal_categories, але без сум — для ліда важливо не «скільки», а
+    «про що питали». Службові рядки (доставка, накладений платіж, збірка)
+    не рахуються, інакше заявка на саму лише доставку виглядала б товарною."""
+    out = []
+    for r in rows or []:
+        name = (r.get("PRODUCT_NAME") or "").strip()
+        if not name or is_service_line(name):
+            continue
+        cat = classify_product_category(name)
+        if cat not in out:
+            out.append(cat)
+    return out
+
+
 def summarize_deal_products(rows):
     """Стисле людське резюме товарних позицій угоди для показу в списку
     "Угоди" на дашборді (напр. "Матрац Sleep 160×200" або "Матрац Sleep
@@ -884,6 +904,27 @@ if __name__ == "__main__":
         leads = fetch_leads(start_date)
         print(f"     знайдено: {len(leads)}")
         result["leads"] = slim_leads(leads)
+
+        # Вкладка «Товари» ліда. Доти категорію заявки доводилось вгадувати
+        # за текстом заголовка, а він у 92% лідів — просто імʼя клієнта, тож
+        # будь-який розріз «по товару» рахувався по тій дрібці, де менеджер
+        # щось дописав. Тут — те, що реально зазначено в картці.
+        try:
+            lead_rows = fetch_deal_products([l["id"] for l in result["leads"]],
+                                            method="crm.lead.productrows.get")
+            got = 0
+            for l in result["leads"]:
+                rows = lead_rows.get(l["id"]) or []
+                l["cats"] = product_rows_categories(rows)
+                l["product"] = summarize_deal_products(rows)
+                if l["cats"]:
+                    got += 1
+            print(f"     товари вказані у {got} лідів з {len(result['leads'])}")
+        except Exception as e:
+            # Не валимо збір: без категорій ліда дашборд живе, просто розріз
+            # «по товару» лишається порожнім і сторінка про це скаже.
+            print(f"  ⚠ не вдалося отримати товари лідів: {e}")
+            result["lead_products_error"] = str(e)
 
         # Причини забракування доводиться добирати окремо — див. коментар
         # у fetch_lead_reasons. Робимо це тільки для забракованих лідів.
