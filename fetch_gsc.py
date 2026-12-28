@@ -298,6 +298,66 @@ def query(service, site_url, start, end, dimensions, row_limit=1000):
         remaining -= page_size
     return all_rows
 
+def fetch_category_months(service, url, months=16):
+    """Покази, кліки й позиція по розділах сайту за кожен місяць, якнайдалі
+    назад (Search Console тримає близько 16 місяців).
+
+    Навіщо окремо від fetch_categories. Та дає 12 тижнів — на ній не видно
+    ні сезону, ні порівняння з торішнім. А питання «попит на корпус росте
+    чи падає» без року даних не має відповіді взагалі.
+
+    Запитуємо помісячно, по одному запиту на місяць з розрізом [page].
+    Можна було б одним запитом [date, page] на весь період, але там легко
+    набігає понад сто тисяч рядків і сторінкування; тут — 16 передбачуваних
+    запитів на кілька тисяч рядків кожен.
+
+    ВАЖЛИВО для трактування: покази — це НЕ попит ринку. Вони залежать і
+    від того, на яких позиціях сайт. Тому поруч із показами обовʼязково
+    зберігається позиція: падіння показів при тій самій позиції — це
+    справді попит, а падіння разом з позицією — це втрата видимості.
+    """
+    today = date.today()
+    end = today - timedelta(days=3)
+    out = {}
+    cat_names = {}
+    for i in range(months):
+        # Межі місяця: йдемо назад від місяця, у якому закінчуються дані.
+        y, m = end.year, end.month - i
+        while m <= 0:
+            m += 12
+            y -= 1
+        m_start = date(y, m, 1)
+        nxt = date(y + (m == 12), (m % 12) + 1, 1)
+        m_end = min(nxt - timedelta(days=1), end)
+        if m_end < m_start:
+            continue
+        label = f"{y}-{m:02d}"
+        try:
+            rows = query(service, url, m_start, m_end, ["page"], row_limit=25000)
+        except Exception as e:
+            print(f"    ⚠ {label}: {e}")
+            continue
+        agg = defaultdict(lambda: {"clicks": 0, "impressions": 0, "pos_w": 0.0})
+        for r in rows:
+            key, name = classify_category(r["keys"][0])
+            cat_names[key] = name
+            impressions = r.get("impressions", 0)
+            b = agg[key]
+            b["clicks"] += r.get("clicks", 0)
+            b["impressions"] += impressions
+            b["pos_w"] += r.get("position", 0) * max(impressions, 1)
+        for key, b in agg.items():
+            out.setdefault(key, {"key": key, "name": cat_names[key], "months": {}})
+            out[key]["months"][label] = {
+                "clicks": b["clicks"], "impressions": b["impressions"],
+                "position": round(b["pos_w"] / b["impressions"], 1) if b["impressions"] else None,
+                # Неповний місяць (поточний) не можна порівнювати з повними.
+                "days": (m_end - m_start).days + 1,
+            }
+    return sorted(out.values(), key=lambda c: -sum(
+        v["impressions"] for v in c["months"].values()))
+
+
 def fetch_categories(service, url, weeks=12):
     """Тянет (дата, страница) за последние `weeks` недель и группирует
     по разделу сайта и неделе: клики, показы, средневзвешенная позиция."""
@@ -535,6 +595,9 @@ def fetch_site(service, site):
     print(f"  → Категорії по неділях")
     categories = fetch_categories(service, url, weeks=12)
 
+    print(f"  → Розділи по місяцях за 16 місяців (попит і сезонність)")
+    category_months = fetch_category_months(service, url, months=16)
+
     print(f"  → Розбивка по пристроях (desktop/mobile/tablet)")
     device_summary = fetch_device_summary(service, url, start_28, end)
     query_devices = fetch_query_devices(service, url, start_28, end)
@@ -557,6 +620,7 @@ def fetch_site(service, site):
         "queries":   queries,
         "pages":     pages,
         "categories": categories,
+        "category_months": category_months,
         "query_categories": query_categories,
         "page_history": page_history,
         "prev_period": prev_period,
