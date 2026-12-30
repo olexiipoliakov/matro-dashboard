@@ -22,6 +22,10 @@ from googleapiclient.discovery import build
 PROPERTIES = [
     {"id": "526423496", "name": "Matroluxe UA",  "host": "matroluxe.ua"},
     {"id": "372229863", "name": "Matroluxe COM", "host": "matroluxe.com"},
+    # Simpler — теж меблі (ліжка, матраци, комплекти), але слаги українські:
+    # /lizhka/, /lizhko-san/, /mattress-leo-70kh190-sm/, /komplekt-nardo-leo/.
+    # Тому правила нижче тримають обидва написання, російське й українське.
+    {"id": "482442633", "name": "Simpler Shop",  "host": "simplershop.com.ua"},
 ]
 
 # ── Класифікатор розділів ──────────────────────────────────────────────────
@@ -30,14 +34,14 @@ PROPERTIES = [
 # спрацьовує перше правило, далі сторінка в інші розділи вже не потрапляє.
 CATEGORY_RULES = [
     ("horeca",    "HoReCa",                 ["horeca"]),
-    ("komplekty", "Комплекти меблів",       ["komplekty-mebeli", "mebel-dlya"]),
-    ("aksessuary","Текстиль та аксесуари",  ["aksessuary", "odeyala", "podushki",
+    ("komplekty", "Комплекти меблів",       ["komplekty-mebeli", "mebel-dlya", "komplekt-"]),
+    ("aksessuary","Текстиль та аксесуари",  ["aksessuary", "tekstil", "odeyala", "podushk",
                                               "namatrasnik", "zashchita-dlya-matrasa", "chehly"]),
     ("kuhni",     "Кухні",                  ["kuhni", "kuchni"]),
-    ("korpus",    "Корпусні меблі",         ["korpusnaya", "korpusni", "stoly", "stol-",
-                                              "tumb", "komod", "polki", "penal", "konsoli"]),
-    ("matrasy",   "Матраци",                ["matras", "mattress", "topper", "toper", "futon"]),
-    ("divany",    "Дивани",                 ["divan"]),
+    ("korpus",    "Корпусні меблі",         ["korpusnaya", "korpusni", "stoly", "stoli", "stol-", "stil-",
+                                              "tumb", "komod", "polki", "polyc", "penal", "konsoli"]),
+    ("matrasy",   "Матраци",                ["matras", "matrac", "mattress", "topper", "toper", "futon"]),
+    ("divany",    "Дивани",                 ["divan", "dyvan"]),
     ("krovati",   "Ліжка",                  ["krovat", "lizhk", "podium"]),
     ("shkafy",    "Шафи",                   ["shkaf", "shafa", "shafy", "hozh", "urban-"]),
     ("service",   "Сервісні сторінки",      ["o-kompanii", "markets", "dostavka", "vakansiyi",
