@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-29 14:30",
+ "generated_at": "2026-12-30 13:40",
  "source": "Rozetka Seller API",
- "period_from": "2025-11-24",
- "period_to": "2026-12-29",
+ "period_from": "2025-11-25",
+ "period_to": "2026-12-30",
  "currency": "грн",
  "cabinets": [
   {
@@ -19,20 +19,8 @@
    "key": "c2",
    "name": "Полгородник",
    "ok": true,
-   "error": "гортання не працює — у даних лише перша сторінка (7 замовлень)",
+   "error": "гортання не працює — у даних лише перша сторінка (6 замовлень)",
    "orders": [
-    {
-     "id": "916863388",
-     "date": "2026-12-24",
-     "status": "",
-     "status_id": "4",
-     "group": "work",
-     "amount": 3499.0,
-     "reason": "",
-     "shipped": "",
-     "lead_days": null,
-     "items": []
-    },
     {
      "id": "916861889",
      "date": "2026-12-24",
