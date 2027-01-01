@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-31 16:47",
+  "generated_at": "2027-01-01 01:41",
   "source": "Meta Marketing API",
   "account": "Plume 2",
   "account_id": "act_2264640017711817",
   "token_type": "USER",
   "token_expires_at": "2027-01-22",
-  "period": "2026-10-09 — 2026-12-30",
+  "period": "2026-10-09 — 2026-12-31",
   "currency": "грн",
   "currency_code": "UAH",
   "banners_stale": true,
@@ -1546,6 +1546,28 @@
       "spend": 263.46,
       "leads": 8,
       "cost_per_lead": 32.93,
+      "status": "ACTIVE",
+      "daily_budget": 350,
+      "budget_type": "день"
+    },
+    {
+      "date": "2026-12-31",
+      "campaign": "DDA | дірект кроваті | 15.12.26",
+      "goal": "Переписки",
+      "spend": 0.0,
+      "leads": 0,
+      "cost_per_lead": 0,
+      "status": "ACTIVE",
+      "daily_budget": 350,
+      "budget_type": "день"
+    },
+    {
+      "date": "2026-12-31",
+      "campaign": "DDA | дірект общ кроваті + матраси | 15.12.26",
+      "goal": "Переписки",
+      "spend": 0.0,
+      "leads": 0,
+      "cost_per_lead": 0,
       "status": "ACTIVE",
       "daily_budget": 350,
       "budget_type": "день"
