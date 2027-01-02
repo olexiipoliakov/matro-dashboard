@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-02 10:23",
+  "generated_at": "2027-01-02 15:51",
   "source": "Meta Marketing API",
   "account": "Matro",
   "account_id": "act_248358219946238",
@@ -8,7 +8,7 @@
   "period": "2026-10-04 — 2027-01-01",
   "currency": "$",
   "currency_code": "USD",
-  "banners_stale": false,
+  "banners_stale": true,
   "daily": [
     {
       "date": "2026-10-04",
@@ -15249,7 +15249,7 @@
       "date": "2027-01-01",
       "campaign": "Чекаємо на вас за адресою м. Київ | 01.09",
       "goal": "Обращения",
-      "spend": 3.43,
+      "spend": 3.44,
       "leads": 23,
       "cost_per_lead": 0.15,
       "status": "ACTIVE",
